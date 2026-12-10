@@ -12,6 +12,8 @@ import {
 } from '../dev/orchestrator.js';
 import type { DevProcessSpec } from '../dev/project.js';
 import {
+  formatDeploymentArgumentPlan,
+  inspectTestnetDeploymentPlan,
   resolveTestnetDeploymentPlan,
   runDeploymentPreflight,
   validateDeploymentOutput,
@@ -46,6 +48,7 @@ interface DeployCommandFlags {
   readonly network?: string;
   readonly source?: string;
   readonly preflight?: boolean;
+  readonly dryRun?: boolean;
 }
 
 function isCancellationError(error: unknown): boolean {
@@ -84,6 +87,10 @@ export function createDeployCommand(
     .option(
       '--preflight',
       'Validate deployment inputs and project requirements without starting the Stellar CLI.',
+    )
+    .option(
+      '--dry-run',
+      'Validate inputs and print the deterministic Stellar CLI argument plan without running a deployment.',
     )
     .action(async (flags: DeployCommandFlags) => {
       const projectRoot = cwd();
@@ -130,6 +137,19 @@ export function createDeployCommand(
 
       if (flags.preflight) {
         output.info('Preflight only. No Stellar CLI process was started.');
+        return;
+      }
+
+      if (flags.dryRun) {
+        const dryRunPlan = inspectTestnetDeploymentPlan({
+          cwd: projectRoot,
+          network,
+          source: identity,
+        });
+        output.info(
+          `Dry-run deployment plan: ${formatDeploymentArgumentPlan(dryRunPlan)}`,
+        );
+        output.info('Dry-run only. No Stellar CLI process was started.');
         return;
       }
 

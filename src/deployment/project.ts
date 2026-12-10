@@ -367,6 +367,75 @@ export function resolveTestnetDeploymentPlan(
  * - leading uppercase 'C'
  * - followed by exactly 55 characters from the RFC 4648 Base32 alphabet: [A-Z2-7]
  */
+export interface DeploymentArgumentPlan {
+  readonly label: 'stellar:deploy';
+  readonly command: 'stellar' | 'stellar.exe';
+  readonly args: readonly [
+    'contract',
+    'deploy',
+    '--wasm',
+    typeof GENERATED_WASM_ARTIFACT_PATH,
+    '--source-account',
+    string,
+    '--network',
+    'testnet',
+  ];
+  readonly network: 'testnet';
+  readonly source: string;
+  readonly artifactPath: typeof GENERATED_WASM_ARTIFACT_PATH;
+  readonly dryRun: true;
+}
+
+/**
+ * Resolves and returns an independently inspectable, deterministic,
+ * side-effect-free Testnet deployment argument plan. Runs all normal
+ * validation before producing the plan, never launches Stellar CLI or
+ * accesses the network, and contains only the validated named identity
+ * alias (never secrets or private key material).
+ */
+export function inspectTestnetDeploymentPlan(
+  input: TestnetDeploymentInput,
+): DeploymentArgumentPlan {
+  const [spec] = resolveTestnetDeploymentPlan(input);
+  if (spec === undefined) {
+    throw new ValidationCliError(
+      'Unable to resolve Testnet deployment argument plan.',
+    );
+  }
+  const command: 'stellar' | 'stellar.exe' =
+    spec.command === 'stellar.exe' ? 'stellar.exe' : 'stellar';
+  const args = Object.freeze([
+    'contract',
+    'deploy',
+    '--wasm',
+    GENERATED_WASM_ARTIFACT_PATH,
+    '--source-account',
+    input.source,
+    '--network',
+    'testnet',
+  ] as const);
+
+  return Object.freeze({
+    label: 'stellar:deploy',
+    command,
+    args,
+    network: 'testnet',
+    source: input.source,
+    artifactPath: GENERATED_WASM_ARTIFACT_PATH,
+    dryRun: true,
+  });
+}
+
+/**
+ * Formats a resolved dry-run deployment argument plan as a deterministic,
+ * single-line display string without echoing secrets or raw filesystem paths.
+ */
+export function formatDeploymentArgumentPlan(
+  plan: DeploymentArgumentPlan,
+): string {
+  return `${plan.command} ${plan.args.join(' ')}`;
+}
+
 export const STELLAR_CONTRACT_ID_REGEX = /^C[A-Z2-7]{55}$/;
 
 /**
