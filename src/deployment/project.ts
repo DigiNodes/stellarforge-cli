@@ -13,6 +13,7 @@ import {
   type Stats,
 } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
+import { resolveContainedProjectPath } from '../config/project.js';
 import { validateIdentityAlias } from '../config/schema.js';
 import type { DevProcessSpec } from '../dev/project.js';
 import { SubprocessCliError, ValidationCliError } from '../errors/errors.js';
@@ -110,7 +111,17 @@ export function runDeploymentPreflight(
         }),
   });
 
-  const cargoOk = existsSync(resolve(projectRoot, 'Cargo.toml'));
+  let cargoOk = false;
+  let cargoRemediation: string | undefined;
+  try {
+    validateProjectCargoManifest(projectRoot);
+    cargoOk = true;
+  } catch (error) {
+    cargoRemediation =
+      error instanceof Error
+        ? error.message
+        : 'No Cargo.toml workspace was found. Run deploy from a generated Stellar smart-contract project root containing Cargo.toml.';
+  }
   checks.push({
     label: 'Cargo.toml workspace present',
     passed: cargoOk,
@@ -118,6 +129,7 @@ export function runDeploymentPreflight(
       ? {}
       : {
           remediation:
+            cargoRemediation ??
             'No Cargo.toml workspace was found. Run deploy from a generated Stellar smart-contract project root containing Cargo.toml.',
         }),
   });
@@ -209,8 +221,41 @@ function isCanonicalArtifactLocation(
   );
 }
 
+export function validateProjectCargoManifest(projectRoot: string): void {
+  const manifestPath = resolveContainedProjectPath(
+    projectRoot,
+    'Cargo.toml',
+    'Cargo.toml must reside inside the expected project workspace.',
+  );
+  const manifestStat = readStat(manifestPath);
+  if (manifestStat === undefined) {
+    throw new ValidationCliError(
+      'No Cargo.toml workspace was found. Run deploy from a generated Stellar smart-contract project root containing Cargo.toml.',
+    );
+  }
+  if (manifestStat.isSymbolicLink() || !manifestStat.isFile()) {
+    throw new ValidationCliError(
+      'Cargo.toml must be a regular file inside the expected project workspace.',
+    );
+  }
+}
+
+export function resolveContainedDeployArtifactPath(
+  projectRoot: string,
+  relativeArtifactPath: string = GENERATED_WASM_ARTIFACT_PATH,
+): string {
+  return resolveContainedProjectPath(
+    projectRoot,
+    relativeArtifactPath,
+    'The generated Wasm artifact is outside the expected project workspace.',
+  );
+}
+
 export function validateGeneratedWasmArtifact(projectRoot: string): void {
-  const artifactPath = resolve(projectRoot, GENERATED_WASM_ARTIFACT_PATH);
+  const artifactPath = resolveContainedDeployArtifactPath(
+    projectRoot,
+    GENERATED_WASM_ARTIFACT_PATH,
+  );
   const artifactStat = readStat(artifactPath);
 
   if (artifactStat === undefined) {
@@ -338,6 +383,7 @@ export function resolveTestnetDeploymentPlan(
       'No Cargo.toml workspace was found. MVP deployment currently supports generated Stellar smart-contract projects only.',
     );
   }
+  validateProjectCargoManifest(projectRoot);
 
   validateGeneratedWasmArtifact(projectRoot);
 

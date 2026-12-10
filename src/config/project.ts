@@ -7,8 +7,9 @@ import {
   lstatSync,
   openSync,
   readSync,
+  realpathSync,
 } from 'node:fs';
-import { resolve } from 'node:path';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { ValidationCliError } from '../errors/errors.js';
 import {
   validateIdentityAlias,
@@ -419,6 +420,131 @@ function assertSameConfigFile(
   }
 }
 
+const ENCODED_TRAVERSAL_PATTERN = /(?:%2e|%2f|%5c|%00)/i;
+
+function decodePathForInspection(input: string): string {
+  let current = input;
+  for (let i = 0; i < 3; i += 1) {
+    try {
+      const next = decodeURIComponent(current);
+      if (next === current) {
+        break;
+      }
+      current = next;
+    } catch {
+      break;
+    }
+  }
+  return current;
+}
+
+/**
+ * Validates that a relative path stays strictly inside `projectRoot`,
+ * rejecting raw or percent-encoded traversal sequences, null bytes,
+ * absolute paths, and symlink escapes along any ancestor or leaf segment.
+ * Error messages never echo external target paths or file contents.
+ */
+export function resolveContainedProjectPath(
+  projectRoot: string,
+  relativeTarget: string,
+  errorMessage: string,
+): string {
+  if (
+    relativeTarget.length === 0 ||
+    relativeTarget.includes('\0') ||
+    ENCODED_TRAVERSAL_PATTERN.test(relativeTarget)
+  ) {
+    throw new ValidationCliError(errorMessage);
+  }
+
+  const decoded = decodePathForInspection(relativeTarget);
+  if (
+    decoded.includes('\0') ||
+    isAbsolute(relativeTarget) ||
+    isAbsolute(decoded) ||
+    /^[a-zA-Z]:/.test(relativeTarget) ||
+    /^[a-zA-Z]:/.test(decoded)
+  ) {
+    throw new ValidationCliError(errorMessage);
+  }
+
+  const normalizedSegments = decoded
+    .replaceAll('\\', '/')
+    .split('/')
+    .filter((segment) => segment.length > 0);
+  if (
+    normalizedSegments.length === 0 ||
+    normalizedSegments.some((segment) => segment === '.' || segment === '..')
+  ) {
+    throw new ValidationCliError(errorMessage);
+  }
+
+  const resolvedRoot = resolve(projectRoot);
+  const resolvedTarget = resolve(resolvedRoot, ...normalizedSegments);
+  const rel = relative(resolvedRoot, resolvedTarget);
+  if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) {
+    throw new ValidationCliError(errorMessage);
+  }
+
+  // Inspect each existing ancestor segment for symbolic link escapes.
+  let realRoot: string;
+  try {
+    realRoot = realpathSync(resolvedRoot);
+  } catch {
+    throw new ValidationCliError(errorMessage);
+  }
+
+  let cursor = resolvedRoot;
+  for (let i = 0; i < normalizedSegments.length - 1; i += 1) {
+    cursor = resolve(cursor, normalizedSegments[i]!);
+    let entryStat;
+    try {
+      entryStat = lstatSync(cursor);
+    } catch {
+      continue;
+    }
+    if (entryStat.isSymbolicLink()) {
+      throw new ValidationCliError(errorMessage);
+    }
+    let realCursor: string;
+    try {
+      realCursor = realpathSync(cursor);
+    } catch {
+      throw new ValidationCliError(errorMessage);
+    }
+    const realRel = relative(realRoot, realCursor);
+    if (realRel.startsWith('..') || isAbsolute(realRel)) {
+      throw new ValidationCliError(errorMessage);
+    }
+  }
+
+  // If the leaf exists and is not a symlink, verify its canonical path stays in root.
+  if (existsSync(resolvedTarget)) {
+    try {
+      const leafStat = lstatSync(resolvedTarget);
+      if (!leafStat.isSymbolicLink()) {
+        const realTarget = realpathSync(resolvedTarget);
+        const realRel = relative(realRoot, realTarget);
+        if (
+          realRel === '' ||
+          realRel.startsWith('..') ||
+          isAbsolute(realRel) ||
+          !realTarget.startsWith(realRoot + sep)
+        ) {
+          throw new ValidationCliError(errorMessage);
+        }
+      }
+    } catch (error) {
+      if (error instanceof ValidationCliError) {
+        throw error;
+      }
+      throw new ValidationCliError(errorMessage);
+    }
+  }
+
+  return resolvedTarget;
+}
+
 export function loadProjectConfig(
   cwd: string,
   boundary: ConfigFsBoundary = defaultConfigFsBoundary,
@@ -428,6 +554,14 @@ export function loadProjectConfig(
 
   if (!existsSync(configPath)) {
     return undefined;
+  }
+
+  if (boundary === defaultConfigFsBoundary) {
+    resolveContainedProjectPath(
+      projectRoot,
+      PROJECT_CONFIG_FILENAME,
+      'stellarforge.config.json must reside inside the project root.',
+    );
   }
 
   let metadata: ConfigFileMetadata;
