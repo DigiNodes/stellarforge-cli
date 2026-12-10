@@ -13,7 +13,7 @@ This page covers common failures in the implemented StellarForge CLI MVP.
 | Local development  | No supported script, or the npm process fails                                                                                            | [`stellarforge dev` says no supported script exists](#stellarforge-dev-says-no-supported-script-exists)                                                                                                                                                                                                                                                               |
 | Testing            | No supported test workflow, or the project test fails                                                                                    | [`stellarforge test` cannot find a workflow](#stellarforge-test-cannot-find-a-workflow)                                                                                                                                                                                                                                                                               |
 | Configuration      | `stellarforge.config.json` is rejected                                                                                                   | [Configuration file is rejected](#configuration-file-is-rejected)                                                                                                                                                                                                                                                                                                     |
-| Deployment         | Network or identity is missing or rejected, Mainnet or Futurenet is refused, Wasm artifact is invalid or oversized, or Stellar CLI fails | [Deployment network is required](#deployment-network-is-required), [Deployment rejects Mainnet or Futurenet](#deployment-rejects-mainnet-or-futurenet), [Deployment identity is rejected](#deployment-identity-is-rejected), [Deployment rejects Wasm artifact](#deployment-rejects-wasm-artifact), and [Stellar CLI deployment fails](#stellar-cli-deployment-fails) |
+| Deployment         | Network or identity is missing or rejected, Mainnet or Futurenet is refused, Wasm artifact is invalid or oversized, or Stellar CLI fails | [Deployment network is required](#deployment-network-is-required), [Deployment rejects Mainnet or Futurenet](#deployment-rejects-mainnet-or-futurenet), [Deployment identity is rejected](#deployment-identity-is-rejected), [Deployment rejects Wasm artifact](#deployment-rejects-wasm-artifact), [Stellar CLI deployment fails](#stellar-cli-deployment-fails), and [Interrupted or timed-out deployment](#interrupted-or-timed-out-deployment) |
 | Unexpected failure | A generic error message with exit code `1` or `4`                                                                                        | [Unexpected or internal failure](#unexpected-or-internal-failure)                                                                                                                                                                                                                                                                                                     |
 | Sensitive data     | A secret appeared in output or in a report                                                                                               | [Sensitive information appeared in a failure](#sensitive-information-appeared-in-a-failure)                                                                                                                                                                                                                                                                           |
 | Cancellation       | A command was interrupted and exited with code `130`                                             | [Cancelled operation](#cancelled-operation)                                                                                                                                                                                                                                                      |
@@ -247,6 +247,33 @@ A failed external process returns exit category `3`.
 See the [`deploy` command reference](commands.md#stellarforge-deploy).
 
 If StellarForge reports a local deployment timeout, it has stopped the local process tree but cannot determine whether the remote network accepted the submission. Check the transaction result manually before retrying; StellarForge does not retry timed-out deployments.
+
+## Interrupted or timed-out deployment
+
+`stellarforge deploy` cannot guarantee exactly-once deployment and never automatically retries. Before running `stellarforge deploy` again after an error, determine whether the failure happened before or after Testnet submission:
+
+- **Pre-submission failure (safe to fix and re-run):** exit code `2` (validation/preflight), missing `stellar` binary, invalid Wasm artifact, or local pre-flight rejection before transaction submission.
+- **Uncertain post-submission outcome (verify before retrying):** local 10-minute timeout (exit code `3`), `SIGINT` cancellation (exit code `130`), or a dropped connection after Stellar CLI submitted the transaction. Do not blindly retry, because a second submission can deploy a duplicate contract instance with a new Contract ID on Testnet.
+
+### Manual Testnet verification steps
+
+1. **Check captured CLI output for evidence:**
+   - When `stellar contract deploy` completes, Stellar CLI prints a standalone 56-character Base32 Contract ID (`C...`) on stdout and may log a 64-character hex transaction hash.
+   - If a Contract ID was printed, verify it on Testnet:
+     ```bash
+     stellar contract info interface --id <CONTRACT_ID> --network testnet
+     ```
+2. **Inspect the source account's recent Testnet transactions:**
+   - Resolve the public address for your named Stellar CLI identity alias (never expose secret keys):
+     ```bash
+     stellar keys address <identity-alias>
+     ```
+   - Inspect recent transactions for that account on Stellar Testnet (for example via Testnet Horizon or Stellar Expert Testnet) around the deployment timestamp and look for an `InvokeHostFunction` / contract creation operation.
+3. **Decide next step based on evidence:**
+   - If the transaction succeeded and created a contract, record the existing Contract ID instead of redeploying.
+   - Only run `stellarforge deploy` again after confirming that no deployment transaction succeeded on Testnet.
+
+See [Idempotency and retry safety](commands.md#idempotency-and-retry-safety) in the command reference.
 
 ## Unexpected or internal failure
 

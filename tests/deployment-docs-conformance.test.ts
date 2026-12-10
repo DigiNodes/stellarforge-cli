@@ -367,4 +367,70 @@ describe('SW-103: Testnet deployment documentation conformance', () => {
       );
     });
   });
+
+  describe('SW-166: deployment idempotency and retry-safety documentation', () => {
+    it('distinguishes pre-submission failures from uncertain post-submission outcomes in both docs', () => {
+      for (const { name, content } of [
+        { name: 'commands.md', content: commandsDoc },
+        { name: 'troubleshooting.md', content: troubleshootingDoc },
+      ]) {
+        expect(
+          content,
+          `${name} must describe pre-submission failures`,
+        ).toMatch(/pre-submission failure/i);
+        expect(
+          content,
+          `${name} must describe uncertain post-submission outcomes`,
+        ).toMatch(/uncertain post-submission outcome/i);
+        expect(
+          content,
+          `${name} must not claim exactly-once deployment`,
+        ).toMatch(/cannot guarantee exactly-once deployment/i);
+      }
+    });
+
+    it('warns against blind retries and never recommends blind automatic retry', () => {
+      for (const { name, content } of [
+        { name: 'commands.md', content: commandsDoc },
+        { name: 'troubleshooting.md', content: troubleshootingDoc },
+      ]) {
+        expect(content, `${name} must warn against blind retry`).toMatch(
+          /do not blindly retry/i,
+        );
+        expect(content, `${name} must mention duplicate contracts`).toMatch(
+          /duplicate contract/i,
+        );
+        expect(
+          content,
+          `${name} must state StellarForge never automatically retries`,
+        ).toMatch(/never automatically retries/i);
+      }
+    });
+
+    it('provides actionable Testnet-specific manual verification steps and accurate Contract ID/tx evidence', () => {
+      expect(troubleshootingDoc).toContain(
+        'stellar keys address <identity-alias>',
+      );
+      expect(troubleshootingDoc).toContain(
+        'stellar contract info interface --id <CONTRACT_ID> --network testnet',
+      );
+      expect(troubleshootingDoc).toMatch(/56-character Base32 Contract ID/i);
+      expect(troubleshootingDoc).toMatch(/transaction hash/i);
+      expect(commandsDoc).toMatch(/56-character Base32/i);
+      expect(commandsDoc).toMatch(/transaction hash/i);
+    });
+
+    it('cross-links command reference and troubleshooting consistently', () => {
+      expect(commandsDoc).toContain('### Idempotency and retry safety');
+      expect(commandsDoc).toContain(
+        'troubleshooting.md#interrupted-or-timed-out-deployment',
+      );
+      expect(troubleshootingDoc).toContain(
+        '## Interrupted or timed-out deployment',
+      );
+      expect(troubleshootingDoc).toContain(
+        'commands.md#idempotency-and-retry-safety',
+      );
+    });
+  });
 });
