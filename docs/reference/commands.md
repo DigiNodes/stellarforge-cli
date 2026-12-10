@@ -232,10 +232,13 @@ stellarforge deploy --source release-deployer
 | `--network <network>` | Explicit deployment network. CLI value overrides project configuration.      |
 | `--source <identity>` | Named Stellar CLI identity alias. CLI value overrides project configuration. |
 | `--preflight`         | Validate inputs and project requirements without starting the Stellar CLI.   |
+| `--dry-run`           | Validate inputs and print the deterministic Stellar CLI argument plan without running a deployment. |
 
 The effective network and identity must both be present after configuration resolution.
 
 `--preflight` runs the same local validation as a deployment and exits with code `0` when every check passes. It never starts a subprocess, submits a transaction, or contacts a network.
+
+`--dry-run` runs the same local validation and prints the deterministic Stellar CLI argument plan for Testnet without starting Stellar CLI, accessing the network, or printing secrets.
 
 The MVP deployment command accepts only the exact network value `testnet`. A project config value of `mainnet` or `futurenet` is valid schema data for future command use, but it is rejected by the deploy command.
 
