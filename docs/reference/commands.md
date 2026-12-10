@@ -255,6 +255,17 @@ Deployment output is validated against the official Stellar contract identifier 
 
 The local Stellar CLI process has a 10-minute timeout. On timeout, StellarForge sends a termination signal, waits up to 5 seconds, then force-terminates the local process tree and waits up to another 5 seconds for cleanup. A timeout does not confirm whether Testnet accepted the transaction; verify the result manually before deciding whether to submit again. StellarForge never automatically retries a deployment.
 
+### Idempotency and retry safety
+
+`stellarforge deploy` delegates contract deployment to `stellar contract deploy` and **cannot guarantee exactly-once deployment**. Each accepted `stellar contract deploy` transaction creates a new contract instance with a distinct Contract ID on Stellar Testnet. StellarForge never automatically retries a deployment.
+
+Distinguish two failure classes before deciding whether to run `stellarforge deploy` again:
+
+- **Pre-submission failures (safe to fix and re-run):** local validation or `--preflight` failures (exit code `2`), missing `stellar` CLI binary, invalid or stale Wasm artifacts, or pre-flight RPC simulation errors that fail before a transaction is signed and submitted. No contract instance was created on Testnet.
+- **Uncertain post-submission outcomes (verify before retrying):** local process timeouts (exit code `3` after 10 minutes), user cancellation via `SIGINT` (exit code `130`), dropped network connections, or non-zero exits after Stellar CLI has submitted the transaction. The transaction may still finalize on Testnet even though the local CLI exited without returning a Contract ID.
+
+**Do not blindly retry** an interrupted or timed-out deployment; blind retries can create duplicate contracts on Testnet. Instead, verify the Testnet state manually using any transaction hash or Contract ID (`C...`, 56-character Base32 StrKey) emitted by Stellar CLI and your source account's recent Testnet transactions before deciding whether to deploy again. See [Interrupted or timed-out deployment](troubleshooting.md#interrupted-or-timed-out-deployment).
+
 ### Exit behavior
 
 - `0` — deployment subprocess completes successfully, or `--preflight` passes without starting one;
@@ -262,7 +273,7 @@ The local Stellar CLI process has a 10-minute timeout. On timeout, StellarForge 
 - `3` — Stellar CLI fails to start or returns a failure.
 - `3` — the local deployment process times out; the remote submission outcome may be uncertain.
 
-See [Configuration](configuration.md) and the deployment sections of [Troubleshooting](troubleshooting.md#deployment-network-is-required): [network required](troubleshooting.md#deployment-network-is-required), [Mainnet or Futurenet rejection](troubleshooting.md#deployment-rejects-mainnet-or-futurenet), [identity rejected](troubleshooting.md#deployment-identity-is-rejected), and [Stellar CLI deployment fails](troubleshooting.md#stellar-cli-deployment-fails).
+See [Configuration](configuration.md) and the deployment sections of [Troubleshooting](troubleshooting.md#deployment-network-is-required): [network required](troubleshooting.md#deployment-network-is-required), [Mainnet or Futurenet rejection](troubleshooting.md#deployment-rejects-mainnet-or-futurenet), [identity rejected](troubleshooting.md#deployment-identity-is-rejected), [Stellar CLI deployment fails](troubleshooting.md#stellar-cli-deployment-fails), and [interrupted or timed-out deployment](troubleshooting.md#interrupted-or-timed-out-deployment).
 
 ## `stellarforge validate`
 
