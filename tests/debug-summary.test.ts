@@ -99,14 +99,14 @@ describe('local debug summary', () => {
       const { output, stdout, stderr } = createCapturedOutput();
       const ticks = [1_000_000_000n, 1_027_400_000n];
       let index = 0;
-  
+
       const program = createRootCommand('1.0.0', {
         output,
         clock: () => ticks[index++] ?? 1_027_400_000n,
       });
-  
+
       await program.parseAsync(['node', 'stellarforge', '--debug-summary']);
-  
+
       expect(stdout).toEqual([]);
       expect(stderr).toEqual(['[debug] category=root duration=27ms\n']);
     },
@@ -121,15 +121,15 @@ describe('local debug summary', () => {
       const secretEnvValue = 'SBSECRET_ENV_VALUE_DO_NOT_LOG';
       const originalEnv = process.env.STELLAR_TEST_SECRET;
       process.env.STELLAR_TEST_SECRET = secretEnvValue;
-  
+
       try {
         const program = createRootCommand('1.0.0', {
           output,
           clock: () => ticks[index++] ?? 5_000_000n,
         });
-  
+
         await program.parseAsync(['node', 'stellarforge', '--debug-summary']);
-  
+
         const rendered = stderr.join('');
         expect(rendered).toBe('[debug] category=root duration=5ms\n');
         expect(rendered).not.toContain(secretEnvValue);
@@ -151,8 +151,11 @@ describe('local debug summary', () => {
       const help = createRootCommand('1.0.0').helpInformation();
       expect(help).toContain('--debug-summary');
       expect(help).toContain('local-only');
-  
-      const docsPath = path.resolve(process.cwd(), 'docs/reference/commands.md');
+
+      const docsPath = path.resolve(
+        process.cwd(),
+        'docs/reference/commands.md',
+      );
       const docs = await readFile(docsPath, 'utf8');
       expect(docs).toContain('--debug-summary');
       expect(docs).toContain('opt-in and disabled by default');
