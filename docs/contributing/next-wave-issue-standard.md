@@ -6,7 +6,7 @@
 
 The next wave must contain **at least 100 newly created, contributor-ready GitHub issues**.
 
-Count only new issue records created for this wave and assigned a new SW identifier beginning at SW-221. The target is a creation count, not an open-issue count. The current candidate set contains 100 newly created issues: SW-221–SW-276 and SW-278–SW-321 (SW-277 is intentionally not assigned). These are candidate records, not automatically accepted counts: each must pass the evidence, scope, duplicate, independence, and acceptance-criteria review. If all 100 pass, the creation target is met; any issue that fails review must be replaced by a genuinely new, independently scoped issue before activation.
+Count only new issue records created for this wave and assigned a new SW identifier beginning at SW-221. The target is a creation count, not an open-issue count. The current candidate set contains 101 newly created issues: SW-221–SW-276 and SW-278–SW-322 (SW-277 is intentionally not assigned). These are candidate records, not automatically accepted counts: each must pass the evidence, scope, duplicate, independence, and acceptance-criteria review. If at least 100 pass, the creation target is met; any issue that fails review must be replaced by a genuinely new, independently scoped issue before activation.
 
 Exclude:
 - every previous-wave issue SW-001–SW-220, whether open, closed, reopened, completed, or not planned;
