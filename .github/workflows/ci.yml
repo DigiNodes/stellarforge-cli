@@ -52,11 +52,6 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Diagnose debug-summary formatting (temporary)
-        run: |
-          npx prettier --write tests/debug-summary.test.ts
-          git diff -- tests/debug-summary.test.ts
-
       - name: Check formatting
         run: npm run format:check
 
