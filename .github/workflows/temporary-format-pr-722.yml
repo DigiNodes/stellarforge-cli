@@ -1,25 +1,22 @@
 name: Temporary PR 722 formatting cleanup
 
 on:
-  pull_request:
-    types: [opened, synchronize]
+  push:
+    branches:
+      - fix/ci-blockers-706-649
 
 permissions:
   contents: write
 
 jobs:
   format-and-cleanup:
-    if: >-
-      github.event.pull_request.base.ref == 'main' &&
-      github.event.pull_request.head.ref == 'fix/ci-blockers-706-649' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.number == 722
+    if: github.ref == 'refs/heads/fix/ci-blockers-706-649' && github.repository == 'DigiNodes/stellarforge-cli'
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the PR head
+      - name: Check out the dedicated PR branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: fix/ci-blockers-706-649
           persist-credentials: true
 
       - name: Set up Node.js
@@ -35,23 +32,19 @@ jobs:
         run: npx prettier --write src/generator/template-sources.ts tests/critical-path.test.ts
 
       - name: Commit formatting-only changes
-        env:
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           if ! git diff --quiet -- src/generator/template-sources.ts tests/critical-path.test.ts; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add -- src/generator/template-sources.ts tests/critical-path.test.ts
             git commit -m "style: apply Prettier to CI-reported files"
-            git push origin "HEAD:${HEAD_REF}"
+            git push origin HEAD:fix/ci-blockers-706-649
           fi
 
       - name: Remove temporary workflow
-        env:
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           git rm .github/workflows/temporary-format-pr-722.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore: remove temporary PR formatting workflow"
-          git push origin "HEAD:${HEAD_REF}"
+          git push origin HEAD:fix/ci-blockers-706-649
