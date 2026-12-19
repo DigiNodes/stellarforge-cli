@@ -33,7 +33,8 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { loadProjectConfig } from './config/project.js';
 import { findSupportedDevelopmentScript } from './dev/project.js';
-import { CliError } from './errors/errors.js';
+import { assertNoDuplicatePackageJsonKeys } from './dev/package-json-duplicate-keys.js';
+import { CliError, ValidationCliError } from './errors/errors.js';
 import { boundDiagnosticText } from './diagnostics/bounds.js';
 import type { DiagnosticStatus } from './diagnostics/types.js';
 import {
@@ -130,6 +131,7 @@ interface ProjectValidationContext {
   readonly packageManifest: ManifestSnapshot;
   readonly packageJson: unknown;
   readonly packageJsonMalformed: boolean;
+  readonly packageJsonErrorMessage: string | undefined;
   readonly cargoManifest: ManifestSnapshot;
 }
 
@@ -147,12 +149,18 @@ function createValidationContext(
   );
   let packageJson: unknown;
   let packageJsonMalformed = false;
+  let packageJsonErrorMessage: string | undefined;
 
   if (packageManifest.status === 'readable') {
     try {
+      assertNoDuplicatePackageJsonKeys(packageManifest.content);
       packageJson = JSON.parse(packageManifest.content) as unknown;
-    } catch {
+    } catch (error) {
       packageJsonMalformed = true;
+      packageJsonErrorMessage =
+        error instanceof ValidationCliError
+          ? error.userMessage
+          : 'package.json is not valid JSON';
     }
   }
 
@@ -161,6 +169,7 @@ function createValidationContext(
     packageManifest,
     packageJson,
     packageJsonMalformed,
+    packageJsonErrorMessage,
     cargoManifest,
   };
 }
@@ -282,8 +291,10 @@ function checkPackageJsonParseable(
       true,
       'fail',
       'package.json parseable',
-      'package.json is not valid JSON',
-      'fix the JSON syntax in package.json, then retry',
+      context.packageJsonErrorMessage ?? 'package.json is not valid JSON',
+      context.packageJsonErrorMessage?.includes('duplicate key')
+        ? 'remove duplicate keys from package.json, then retry'
+        : 'fix the JSON syntax in package.json, then retry',
     );
   }
 
