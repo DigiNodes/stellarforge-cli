@@ -27,7 +27,7 @@ export function inspectCargoManifest(
       return { status: 'missing' };
     }
 
-    throw new Error('Unable to inspect Cargo.toml.');
+    throw new Error('Unable to inspect Cargo.toml.', { cause: error });
   }
 
   if (stats.isSymbolicLink()) {
