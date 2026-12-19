@@ -24,7 +24,8 @@ function redactUrlQuery(query: string): string {
     try {
       decodedKey = decodeURIComponent(decodedKey);
     } catch {
-      // Keep the original key when percent-encoding is malformed.
+      // A malformed escape after a sensitive prefix must not expose its value.
+      decodedKey = decodedKey.split('%', 1)[0];
     }
 
     if (!TOKEN_QUERY_KEY.test(decodedKey)) {
