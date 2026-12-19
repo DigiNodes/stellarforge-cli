@@ -9,7 +9,7 @@ import {
   writeFileSync,
   type Stats,
 } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { ValidationCliError } from '../src/errors/errors.js';
 import { createValidateCommand } from '../src/commands/validate.js';
@@ -140,8 +140,10 @@ describe('project input validation', () => {
     const projectName = 'x';
     const parentLength =
       MAX_PROJECT_DESTINATION_PATH_LENGTH - projectName.length - 1;
-    const cwdBelowLimit = `/${'w'.repeat(parentLength - 2)}`;
-    const cwdAtLimit = `/${'w'.repeat(parentLength - 1)}`;
+    const root = resolve(sep);
+    const rootPrefix = root.endsWith(sep) ? root : `${root}${sep}`;
+    const cwdBelowLimit = `${rootPrefix}${'w'.repeat(parentLength - 1 - rootPrefix.length)}`;
+    const cwdAtLimit = `${rootPrefix}${'w'.repeat(parentLength - rootPrefix.length)}`;
 
     expect(
       validateProjectInput({ projectName, cwd: cwdBelowLimit }).cwd.length +
