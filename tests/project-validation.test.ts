@@ -161,9 +161,7 @@ describe('project input validation', () => {
         projectName,
         cwd: `/${'w'.repeat(parentLength)}`,
       }),
-    ).toThrow(
-      `no more than ${MAX_PROJECT_DESTINATION_PATH_LENGTH} characters`,
-    );
+    ).toThrow(`no more than ${MAX_PROJECT_DESTINATION_PATH_LENGTH} characters`);
   });
 
   it.each([
@@ -307,9 +305,7 @@ describe('local project validation contract (SW-201)', () => {
 
   function packageJsonWithBytes(bytes: readonly number[]): Buffer {
     return Buffer.concat([
-      Buffer.from(
-        '{"name":"demo","scripts":{"test":"vitest run"},"note":"',
-      ),
+      Buffer.from('{"name":"demo","scripts":{"test":"vitest run"},"note":"'),
       Buffer.from(bytes),
       Buffer.from('"}'),
     ]);

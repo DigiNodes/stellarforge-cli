@@ -1,4 +1,3 @@
-
 import { lstatSync, type Stats } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
@@ -231,9 +230,7 @@ function assertRegularPackageJson(metadata: Stats): void {
  * no entry exists; every other non-regular entry is rejected before its
  * contents can be read.
  */
-function inspectPackageJsonMetadata(
-  packagePath: string,
-): Stats | undefined {
+function inspectPackageJsonMetadata(packagePath: string): Stats | undefined {
   let metadata: Stats;
   try {
     metadata = lstatSync(packagePath);
@@ -321,7 +318,11 @@ function readProjectPackage(projectRoot: string): ProjectPackage {
   return readPackageJsonManifest(packagePath) as ProjectPackage;
 }
 
-export const SUPPORTED_DEVELOPMENT_SCRIPTS = ['dev', 'start', 'start:backend'] as const;
+export const SUPPORTED_DEVELOPMENT_SCRIPTS = [
+  'dev',
+  'start',
+  'start:backend',
+] as const;
 
 export function findSupportedDevelopmentScript(
   scripts: Record<string, unknown>,
