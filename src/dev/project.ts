@@ -129,10 +129,10 @@ class FilesystemInspectionError extends Error {
  */
 function hasDirectoryEntry(path: string): boolean {
   try {
-    const stats = lstatSync(path);
-    // If it's a dangling symlink, lstatSync succeeds but isFile/isDirectory fail
-    // For project boundaries, we need the actual entry to exist and be accessible
-    return stats.isDirectory() || stats.isSymbolicLink();
+    // lstatSync does not follow symlinks, so even dangling links count as
+    // present and reach the manifest policy instead of being treated as absent.
+    lstatSync(path);
+    return true;
   } catch (error) {
     const code = (error as NodeJS.ErrnoException)?.code;
 
