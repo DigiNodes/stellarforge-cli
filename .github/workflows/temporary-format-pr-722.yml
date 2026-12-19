@@ -31,20 +31,13 @@ jobs:
       - name: Format only the two CI-reported files
         run: npx prettier --write src/generator/template-sources.ts tests/critical-path.test.ts
 
-      - name: Commit formatting-only changes
-        run: |
-          if ! git diff --quiet -- src/generator/template-sources.ts tests/critical-path.test.ts; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- src/generator/template-sources.ts tests/critical-path.test.ts
-            git commit -m "style: apply Prettier to CI-reported files"
-            git push origin HEAD:fix/ci-blockers-706-649
-          fi
-
-      - name: Remove temporary workflow
+      - name: Remove temporary workflow and commit final formatting-only tree
         run: |
           git rm .github/workflows/temporary-format-pr-722.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: remove temporary PR formatting workflow"
+          git add -- src/generator/template-sources.ts tests/critical-path.test.ts
+          git commit -m "style: apply Prettier to CI-reported files"
+          git fetch origin fix/ci-blockers-706-649
+          git rebase origin/fix/ci-blockers-706-649
           git push origin HEAD:fix/ci-blockers-706-649
