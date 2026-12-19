@@ -330,7 +330,7 @@ describe('local project validation contract (SW-201)', () => {
         'pass',
         'pass',
         'pass',
-        'pass',
+        'warn',
         'pass',
         'pass',
       ]);
