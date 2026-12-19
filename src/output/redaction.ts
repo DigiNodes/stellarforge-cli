@@ -8,7 +8,7 @@ const CLOUD_API_KEY =
   /\b(?:AKIA[0-9A-Z]{16}|sk_live_[0-9a-zA-Z]{24,}|sk_test_[0-9a-zA-Z]{24,}|AIza[0-9A-Za-z_-]{35})\b/g;
 const MAX_REDACTION_INPUT_LENGTH = 8192;
 const SENSITIVE_ASSIGNMENT =
-  /(^|[^A-Za-z0-9_-])((?:secret(?:[ _-]?key)?|private[ _-]?key|seed(?:[ _-]?phrase)?|mnemonic|password|passphrase|api[ _-]?key|authorization|auth(?:[ _-]?token)?|(?:access|refresh|id)[ _-]?token|client[ _-]?secret|signing[ _-]?key|jwt|signature|sig|token)["']?\s*[:=]\s*)\S.*$/gi;
+  /(^|[^A-Za-z0-9_-])((?:secret(?:[ _-]?key)?|private[ _-]?key|seed(?:[ _-]?phrase)?|mnemonic|password|passphrase|api[ _-]?key|api[ _-]?token|authorization|auth(?:[ _-]?token)?|(?:access|refresh|id)[ _-]?token|client[ _-]?secret|signing[ _-]?key|jwt|signature|sig|token)["']?\s*[:=]\s*)\S.*$/gi;
 const BEARER_CREDENTIAL = /\b(Bearer\s+)[A-Za-z0-9._~+/-]+=*/gi;
 const TOKEN_LITERAL = /\btok_[A-Za-z0-9_-]+\b/gi;
 const TOKEN_QUERY_KEY =
