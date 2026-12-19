@@ -32,12 +32,8 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { loadProjectConfig } from './config/project.js';
-import {
-  findSupportedDevelopmentScript,
-  isPackageJsonMissing,
-  readPackageJsonManifest,
-} from './dev/project.js';
-import { CliError, ValidationCliError } from './errors/errors.js';
+import { findSupportedDevelopmentScript } from './dev/project.js';
+import { CliError } from './errors/errors.js';
 import { boundDiagnosticText } from './diagnostics/bounds.js';
 import type { DiagnosticStatus } from './diagnostics/types.js';
 import {
@@ -286,8 +282,8 @@ function checkPackageJsonParseable(
       true,
       'fail',
       'package.json parseable',
-      message,
-      packageErrorRemediation(message),
+      'package.json is not valid JSON',
+      'fix the JSON syntax in package.json, then retry',
     );
   }
 
@@ -354,20 +350,6 @@ function checkPackageJsonScriptsTest(
 
   if (isRecord(context.packageJson) && isRecord(context.packageJson.scripts)) {
     const script = context.packageJson.scripts.test;
-    if (typeof script === 'string' && script.trim().length > 0) {
-      return finding(
-        PROJECT_VALIDATION_CHECK_IDS.packageJsonScriptsTest,
-        'package-manifest',
-        false,
-        'pass',
-        'scripts.test present',
-        'package.json declares a non-empty test script',
-      );
-    }
-  }
-
-  if (isRecord(parsed) && isRecord(parsed.scripts)) {
-    const script = parsed.scripts.test;
     if (typeof script === 'string' && script.trim().length > 0) {
       return finding(
         PROJECT_VALIDATION_CHECK_IDS.packageJsonScriptsTest,
