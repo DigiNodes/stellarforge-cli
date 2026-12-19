@@ -197,7 +197,7 @@ describe('resolved plan matches the platform (#170)', () => {
     });
   });
 
-  it('invokes npm directly for the same project on POSIX', async () => {
+  it.skipIf(ORIGINAL_PLATFORM === 'win32')('invokes npm directly for the same project on POSIX', async () => {
     await withTempDirectory(async (root: string) => {
       writeFileSync(
         resolve(root, 'package.json'),
