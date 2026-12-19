@@ -9,6 +9,7 @@ import {
 } from '../manifest-snapshot.js';
 import { GENERATED_MARKER_FILENAME } from '../generator/template-generation.js';
 import { createNpmInvocation } from '../process/npm.js';
+import { assertNoDuplicatePackageJsonKeys } from './package-json-duplicate-keys.js';
 
 export const MAX_PROJECT_ROOT_SEARCH_DEPTH = 8;
 
@@ -292,6 +293,8 @@ export function readPackageJsonManifest(packagePath: string): unknown {
   if (snapshot.status === 'invalid-utf8') {
     throw new ValidationCliError('package.json is not valid UTF-8.');
   }
+
+  assertNoDuplicatePackageJsonKeys(snapshot.content);
 
   try {
     return JSON.parse(snapshot.content) as unknown;
