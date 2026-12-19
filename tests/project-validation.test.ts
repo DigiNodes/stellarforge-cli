@@ -322,6 +322,7 @@ describe('local project validation contract (SW-201)', () => {
         'project.manifest-present',
         'project.package-json.parseable',
         'project.package-json.scripts-test',
+        'project.package-json.scripts-dev',
         'project.cargo-toml.parseable',
         'project.configuration.well-formed',
       ]);
@@ -433,7 +434,7 @@ describe('local project validation contract (SW-201)', () => {
       );
       expect(manifest?.status).toBe('fail');
       expect(report.summary.requiredFailures).toBe(1);
-      expect(report.summary.total).toBe(5);
+      expect(report.summary.total).toBe(6);
     }));
 
   it('fails when package.json is malformed JSON', () =>
