@@ -54,15 +54,19 @@ export function discoverProjectRoots(cwd: string): readonly string[] {
   let current = start;
 
   for (let depth = 0; depth <= MAX_PROJECT_ROOT_SEARCH_DEPTH; depth += 1) {
-    if (
+    const hasProjectEntry =
       containsAny(current, PROJECT_MANIFEST_FILENAMES) ||
-      hasDirectoryEntry(join(current, GENERATED_MARKER_FILENAME))
-    ) {
-      roots.push(current);
+      hasDirectoryEntry(join(current, GENERATED_MARKER_FILENAME));
+    const isBoundary = containsAny(current, PROJECT_BOUNDARY_FILENAMES);
+
+    // A repository or generated-project boundary is authoritative. A nested
+    // package inside that boundary must not shadow the owning project root.
+    if (isBoundary) {
+      return hasProjectEntry ? [current] : [];
     }
 
-    if (containsAny(current, PROJECT_BOUNDARY_FILENAMES)) {
-      break;
+    if (hasProjectEntry) {
+      roots.push(current);
     }
 
     const parent = dirname(current);
