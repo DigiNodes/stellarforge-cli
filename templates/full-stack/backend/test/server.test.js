@@ -29,6 +29,7 @@ import {
   getBackendConfig,
   getPublicBindWarning,
   MAX_REQUEST_BODY_BYTES,
+  normalizeStaticAssetPath,
   validateBackendConfig,
 } from '../src/server.js';
 
@@ -308,7 +309,9 @@ test('still dispatches a prototype-named path when explicitly registered', async
           methods: ['GET'],
           handler: (_request, response) => {
             response.writeHead(200, { 'content-type': 'application/json' });
-            response.end(JSON.stringify({ status: 'ok', route: 'constructor' }));
+            response.end(
+              JSON.stringify({ status: 'ok', route: 'constructor' }),
+            );
           },
         },
       },
@@ -711,11 +714,7 @@ test('serves regular files from a configured static root and preserves HEAD beha
     assert.equal(getResponse.status, 200);
     assert.equal(await getResponse.text(), 'inside static root');
 
-    const headResponse = await serveStaticPath(
-      staticDir,
-      '/app.js',
-      'HEAD',
-    );
+    const headResponse = await serveStaticPath(staticDir, '/app.js', 'HEAD');
     assert.equal(headResponse.status, 200);
     assert.equal(await headResponse.text(), '');
   });
@@ -729,12 +728,7 @@ test('rejects file symlinks and dangling symlinks in the static root', async (t)
     writeFileSync(outsidePath, 'outside canary');
 
     if (
-      !createSymlinkOrSkip(
-        t,
-        outsidePath,
-        join(staticDir, 'escape.js'),
-        'file',
-      )
+      !createSymlinkOrSkip(t, outsidePath, join(staticDir, 'escape.js'), 'file')
     ) {
       return;
     }
@@ -745,12 +739,7 @@ test('rejects file symlinks and dangling symlinks in the static root', async (t)
 
     const danglingPath = join(staticDir, 'dangling.js');
     if (
-      !createSymlinkOrSkip(
-        t,
-        join(root, 'missing.js'),
-        danglingPath,
-        'file',
-      )
+      !createSymlinkOrSkip(t, join(root, 'missing.js'), danglingPath, 'file')
     ) {
       return;
     }
@@ -788,9 +777,7 @@ test('rejects directory symlinks and a symlinked static root', async (t) => {
     assert.doesNotMatch(await directoryResponse.text(), /outside canary/);
 
     const linkedRoot = join(root, 'linked-static');
-    if (
-      !createSymlinkOrSkip(t, staticDir, linkedRoot, directoryLinkType)
-    ) {
+    if (!createSymlinkOrSkip(t, staticDir, linkedRoot, directoryLinkType)) {
       return;
     }
     const rootResponse = await serveStaticPath(linkedRoot, '/app.js');
@@ -812,9 +799,7 @@ test('rejects an asset redirected through a symlinked directory between inspecti
     writeFileSync(outsidePath, 'outside canary');
     const directoryLinkType =
       globalThis.process.platform === 'win32' ? 'junction' : 'dir';
-    if (
-      !createSymlinkOrSkip(t, outsideDir, probeLink, directoryLinkType)
-    ) {
+    if (!createSymlinkOrSkip(t, outsideDir, probeLink, directoryLinkType)) {
       return;
     }
     rmSync(probeLink, { recursive: true, force: true });
@@ -869,10 +854,7 @@ test('HTTP server applies baseline security headers on error and traversal respo
           `expected baseline header ${header} on 404 response to ${target}`,
         );
       }
-      assert.equal(
-        response.headers.get('strict-transport-security'),
-        null,
-      );
+      assert.equal(response.headers.get('strict-transport-security'), null);
       const json = await response.json();
       assert.deepEqual(json, { error: 'not_found' });
     }
@@ -932,7 +914,8 @@ test('rejects malformed Stellar endpoints without echoing secret-like values', (
 
 test('rejects conflicting network mode and endpoint values', () => {
   assert.throws(
-    () => validateBackendConfig(getBackendConfig({ STELLAR_NETWORK: 'MAINNET' })),
+    () =>
+      validateBackendConfig(getBackendConfig({ STELLAR_NETWORK: 'MAINNET' })),
     (error) =>
       error instanceof BackendConfigurationError &&
       /STELLAR_NETWORK must be TESTNET/.test(error.message),
@@ -1092,4 +1075,147 @@ test('warns without echoing configured host when binding beyond loopback', () =>
   assert.equal(warnings.length, 1);
   assert.equal(warnings[0], warning);
   assert.doesNotMatch(warnings[0], new RegExp(sentinelHost));
+});
+
+test('rejects encoded traversal, encoded separators, null bytes, and malformed escapes before filesystem access', async () => {
+  await withTemporaryDirectory(async (root) => {
+    const staticDir = join(root, 'static');
+    mkdirSync(staticDir);
+    writeFileSync(join(staticDir, 'app.js'), 'inside static root', 'utf8');
+    writeFileSync(join(root, 'secret.js'), 'outside secret canary', 'utf8');
+
+    let fsTouched;
+    const guardFs = {
+      lstat(...args) {
+        fsTouched = true;
+        return lstatSync(...args);
+      },
+      realpath(...args) {
+        fsTouched = true;
+        return realpathSync(...args);
+      },
+      open(...args) {
+        fsTouched = true;
+        return openSync(...args);
+      },
+      fstat(...args) {
+        fsTouched = true;
+        return fstatSync(...args);
+      },
+      read(...args) {
+        fsTouched = true;
+        return readFileSync(...args);
+      },
+      close(...args) {
+        return closeSync(...args);
+      },
+    };
+
+    const rejectedPaths = [
+      '/%2e%2e/secret.js',
+      '/%2E%2E/secret.js',
+      '/assets/%2e%2e/app.js',
+      '/%2e/app.js',
+      '/%2fsecret.js',
+      '/assets%2Fapp.js',
+      '/assets%5capp.js',
+      '/%5C..%5Csecret.js',
+      '/app%00.js',
+      '/%E0%A4%A.js',
+      '/%2.js',
+      '/%ZZ.js',
+      '/C:/Windows/win.ini',
+      '//app.js',
+    ];
+
+    const server = createBackendServer(
+      { STELLAR_NETWORK: 'TESTNET' },
+      { staticDir, staticFs: guardFs },
+    );
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+
+    const sendRawPath = (path) =>
+      new Promise((resolveResponse, rejectResponse) => {
+        const address = server.address();
+        const req = http.request(
+          {
+            hostname: '127.0.0.1',
+            port: address.port,
+            path,
+            method: 'GET',
+          },
+          (res) => {
+            let body = '';
+            res.setEncoding('utf8');
+            res.on('data', (chunk) => {
+              body += chunk;
+            });
+            res.on('end', () => {
+              resolveResponse({
+                status: res.statusCode,
+                headers: res.headers,
+                body,
+              });
+            });
+          },
+        );
+        req.on('error', rejectResponse);
+        req.end();
+      });
+
+    try {
+      for (const target of rejectedPaths) {
+        fsTouched = false;
+        const response = await sendRawPath(target);
+        assert.equal(
+          response.status,
+          400,
+          `expected 400 for rejected encoded path ${target}`,
+        );
+        assert.equal(
+          fsTouched,
+          false,
+          `expected zero filesystem access for rejected path ${target}`,
+        );
+        for (const [header, value] of Object.entries(
+          BASELINE_SECURITY_HEADERS,
+        )) {
+          assert.equal(response.headers[header], value);
+        }
+        assert.deepEqual(JSON.parse(response.body), { error: 'bad_request' });
+        assert.doesNotMatch(response.body, /secret|static|stellarforge/i);
+      }
+    } finally {
+      server.close();
+    }
+  });
+});
+
+test('normalizes valid percent-encoded Unicode asset paths consistently across platforms', async () => {
+  const nfcResult = normalizeStaticAssetPath('/caf%C3%A9.js');
+  const nfdResult = normalizeStaticAssetPath('/cafe%CC%81.js');
+  assert.deepEqual(nfcResult, {
+    status: 'ok',
+    relativeAssetPath: 'caf\u00e9.js',
+  });
+  assert.deepEqual(nfdResult, nfcResult);
+
+  await withTemporaryDirectory(async (root) => {
+    const staticDir = join(root, 'static');
+    mkdirSync(staticDir);
+    writeFileSync(
+      join(staticDir, 'caf\u00e9.js'),
+      'export const coffee = true;',
+      'utf8',
+    );
+
+    const resNfc = await serveStaticPath(staticDir, '/caf%C3%A9.js');
+    assert.equal(resNfc.status, 200);
+    assert.equal(await resNfc.text(), 'export const coffee = true;');
+
+    const resNfd = await serveStaticPath(staticDir, '/cafe%CC%81.js');
+    assert.equal(resNfd.status, 200);
+    assert.equal(await resNfd.text(), 'export const coffee = true;');
+  });
 });

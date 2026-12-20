@@ -68,6 +68,78 @@ const STATIC_ASSET_FS = {
   realpath: realpathSync,
 };
 
+const ENCODED_SEPARATOR_OR_NULL_PATTERN = /%(?:2f|5c|00)/i;
+
+function hasControlCharacter(value) {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Decodes, validates, and NFC-normalizes a URL pathname before any filesystem
+ * access occurs. Rejects malformed percent-escapes, encoded separators,
+ * backslashes, null/control bytes, Windows drive prefixes, and dot segments.
+ */
+export function normalizeStaticAssetPath(rawPathname) {
+  if (typeof rawPathname !== 'string' || rawPathname.length === 0) {
+    return { status: 'empty' };
+  }
+
+  if (
+    rawPathname.includes('\\') ||
+    ENCODED_SEPARATOR_OR_NULL_PATTERN.test(rawPathname)
+  ) {
+    return { status: 'invalid' };
+  }
+
+  const stripped = rawPathname.startsWith('/')
+    ? rawPathname.slice(1)
+    : rawPathname;
+  if (stripped.length === 0) {
+    return { status: 'empty' };
+  }
+
+  const rawSegments = stripped.split('/');
+  const normalizedSegments = [];
+
+  for (const rawSegment of rawSegments) {
+    if (rawSegment.length === 0) {
+      return { status: 'invalid' };
+    }
+
+    let decoded;
+    try {
+      decoded = decodeURIComponent(rawSegment);
+    } catch {
+      return { status: 'invalid' };
+    }
+
+    if (
+      decoded.length === 0 ||
+      decoded === '.' ||
+      decoded === '..' ||
+      decoded.includes('/') ||
+      decoded.includes('\\') ||
+      decoded.includes(':') ||
+      hasControlCharacter(decoded)
+    ) {
+      return { status: 'invalid' };
+    }
+
+    normalizedSegments.push(decoded.normalize('NFC'));
+  }
+
+  return {
+    status: 'ok',
+    relativeAssetPath: normalizedSegments.join('/'),
+  };
+}
+
 function isPathContained(rootPath, targetPath) {
   const relativePath = relative(rootPath, targetPath);
   return (
@@ -80,8 +152,7 @@ function isPathContained(rootPath, targetPath) {
 
 function isSamePath(leftPath, rightPath) {
   return (
-    relative(leftPath, rightPath) === '' &&
-    relative(rightPath, leftPath) === ''
+    relative(leftPath, rightPath) === '' && relative(rightPath, leftPath) === ''
   );
 }
 
@@ -119,9 +190,7 @@ function readStaticAsset(staticDir, relativeAssetPath, fileSystem) {
       return undefined;
     }
 
-    const inspectedEntries = [
-      { path: rootPath, metadata: canonicalRootEntry },
-    ];
+    const inspectedEntries = [{ path: rootPath, metadata: canonicalRootEntry }];
     const targetParts = relative(rootPath, targetPath).split(sep);
     let currentPath = rootPath;
     for (let index = 0; index < targetParts.length; index += 1) {
@@ -513,10 +582,13 @@ export function createRequestHandler(
   return async (request, response) => {
     const method = request.method ?? 'GET';
 
+    const rawUrl = request.url ?? '/';
+    const rawPathname = rawUrl.split(/[?#]/, 1)[0];
+
     let pathname;
     try {
       const parsedUrl = new URL(
-        request.url ?? '/',
+        rawUrl,
         `http://${request.headers.host ?? '127.0.0.1'}`,
       );
       pathname = parsedUrl.pathname;
@@ -538,7 +610,9 @@ export function createRequestHandler(
       }
     }
 
-    const route = Object.hasOwn(routes, pathname) ? routes[pathname] : undefined;
+    const route = Object.hasOwn(routes, pathname)
+      ? routes[pathname]
+      : undefined;
     if (route) {
       if (!route.methods.includes(method)) {
         sendJson(
@@ -578,11 +652,14 @@ export function createRequestHandler(
 
     // Static asset fallback for GET/HEAD
     if (method === 'GET' || method === 'HEAD') {
-      const relativeAssetPath = pathname.startsWith('/')
-        ? pathname.slice(1)
-        : pathname;
+      const normalized = normalizeStaticAssetPath(rawPathname);
+      if (normalized.status === 'invalid') {
+        sendJson(response, 400, { error: 'bad_request' });
+        return;
+      }
 
-      if (relativeAssetPath.length > 0) {
+      if (normalized.status === 'ok') {
+        const { relativeAssetPath } = normalized;
         const targetPath = resolve(staticDir, relativeAssetPath);
         const ext = extname(targetPath).toLowerCase();
         const contentType = STATIC_MIME_TYPES[ext];
