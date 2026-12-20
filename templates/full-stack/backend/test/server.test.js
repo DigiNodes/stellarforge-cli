@@ -3,12 +3,12 @@ import { Buffer } from 'node:buffer';
 import { once } from 'node:events';
 import {
   closeSync,
+  createReadStream,
   fstatSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
   openSync,
-  readFileSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -17,6 +17,7 @@ import {
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
 import test from 'node:test';
 import { startBackend } from '../src/start.js';
 import {
@@ -308,7 +309,9 @@ test('still dispatches a prototype-named path when explicitly registered', async
           methods: ['GET'],
           handler: (_request, response) => {
             response.writeHead(200, { 'content-type': 'application/json' });
-            response.end(JSON.stringify({ status: 'ok', route: 'constructor' }));
+            response.end(
+              JSON.stringify({ status: 'ok', route: 'constructor' }),
+            );
           },
         },
       },
@@ -711,11 +714,7 @@ test('serves regular files from a configured static root and preserves HEAD beha
     assert.equal(getResponse.status, 200);
     assert.equal(await getResponse.text(), 'inside static root');
 
-    const headResponse = await serveStaticPath(
-      staticDir,
-      '/app.js',
-      'HEAD',
-    );
+    const headResponse = await serveStaticPath(staticDir, '/app.js', 'HEAD');
     assert.equal(headResponse.status, 200);
     assert.equal(await headResponse.text(), '');
   });
@@ -729,12 +728,7 @@ test('rejects file symlinks and dangling symlinks in the static root', async (t)
     writeFileSync(outsidePath, 'outside canary');
 
     if (
-      !createSymlinkOrSkip(
-        t,
-        outsidePath,
-        join(staticDir, 'escape.js'),
-        'file',
-      )
+      !createSymlinkOrSkip(t, outsidePath, join(staticDir, 'escape.js'), 'file')
     ) {
       return;
     }
@@ -745,12 +739,7 @@ test('rejects file symlinks and dangling symlinks in the static root', async (t)
 
     const danglingPath = join(staticDir, 'dangling.js');
     if (
-      !createSymlinkOrSkip(
-        t,
-        join(root, 'missing.js'),
-        danglingPath,
-        'file',
-      )
+      !createSymlinkOrSkip(t, join(root, 'missing.js'), danglingPath, 'file')
     ) {
       return;
     }
@@ -788,9 +777,7 @@ test('rejects directory symlinks and a symlinked static root', async (t) => {
     assert.doesNotMatch(await directoryResponse.text(), /outside canary/);
 
     const linkedRoot = join(root, 'linked-static');
-    if (
-      !createSymlinkOrSkip(t, staticDir, linkedRoot, directoryLinkType)
-    ) {
+    if (!createSymlinkOrSkip(t, staticDir, linkedRoot, directoryLinkType)) {
       return;
     }
     const rootResponse = await serveStaticPath(linkedRoot, '/app.js');
@@ -812,9 +799,7 @@ test('rejects an asset redirected through a symlinked directory between inspecti
     writeFileSync(outsidePath, 'outside canary');
     const directoryLinkType =
       globalThis.process.platform === 'win32' ? 'junction' : 'dir';
-    if (
-      !createSymlinkOrSkip(t, outsideDir, probeLink, directoryLinkType)
-    ) {
+    if (!createSymlinkOrSkip(t, outsideDir, probeLink, directoryLinkType)) {
       return;
     }
     rmSync(probeLink, { recursive: true, force: true });
@@ -832,7 +817,7 @@ test('rejects an asset redirected through a symlinked directory between inspecti
         }
         return openSync(path, flags);
       },
-      read: readFileSync,
+      createReadStream,
       realpath: realpathSync,
     };
     const response = await serveStaticPath(
@@ -869,10 +854,7 @@ test('HTTP server applies baseline security headers on error and traversal respo
           `expected baseline header ${header} on 404 response to ${target}`,
         );
       }
-      assert.equal(
-        response.headers.get('strict-transport-security'),
-        null,
-      );
+      assert.equal(response.headers.get('strict-transport-security'), null);
       const json = await response.json();
       assert.deepEqual(json, { error: 'not_found' });
     }
@@ -932,7 +914,8 @@ test('rejects malformed Stellar endpoints without echoing secret-like values', (
 
 test('rejects conflicting network mode and endpoint values', () => {
   assert.throws(
-    () => validateBackendConfig(getBackendConfig({ STELLAR_NETWORK: 'MAINNET' })),
+    () =>
+      validateBackendConfig(getBackendConfig({ STELLAR_NETWORK: 'MAINNET' })),
     (error) =>
       error instanceof BackendConfigurationError &&
       /STELLAR_NETWORK must be TESTNET/.test(error.message),
@@ -1092,4 +1075,258 @@ test('warns without echoing configured host when binding beyond loopback', () =>
   assert.equal(warnings.length, 1);
   assert.equal(warnings[0], warning);
   assert.doesNotMatch(warnings[0], new RegExp(sentinelHost));
+});
+
+test('streams large static assets in bounded chunks and closes the file descriptor on completion', async () => {
+  await withTemporaryDirectory(async (root) => {
+    const staticDir = join(root, 'static');
+    mkdirSync(staticDir);
+    const payload = '/* chunk */\n'.repeat(16 * 1024); // ~192 KiB
+    writeFileSync(join(staticDir, 'large.js'), payload, 'utf8');
+
+    const openedFds = [];
+    const closedFds = [];
+    let streamCreatedWith = null;
+
+    const staticFs = {
+      lstat: lstatSync,
+      realpath: realpathSync,
+      fstat: fstatSync,
+      open(path, flags) {
+        const fd = openSync(path, flags);
+        openedFds.push(fd);
+        return fd;
+      },
+      close(fd) {
+        closedFds.push(fd);
+        closeSync(fd);
+      },
+      createReadStream(path, opts) {
+        streamCreatedWith = opts;
+        return createReadStream(path, opts);
+      },
+    };
+
+    const response = await serveStaticPath(
+      staticDir,
+      '/large.js',
+      'GET',
+      staticFs,
+    );
+    assert.equal(response.status, 200);
+    assert.equal(
+      response.headers.get('content-length'),
+      String(Buffer.byteLength(payload, 'utf8')),
+    );
+    assert.equal(await response.text(), payload);
+    assert.ok(streamCreatedWith);
+    assert.equal(streamCreatedWith.autoClose, false);
+    assert.ok(streamCreatedWith.highWaterMark <= 64 * 1024);
+    assert.equal(openedFds.length, 1);
+    assert.deepEqual(closedFds, openedFds);
+  });
+});
+
+test('closes the file descriptor and destroys the stream when a client aborts mid-stream', async () => {
+  await withTemporaryDirectory(async (root) => {
+    const staticDir = join(root, 'static');
+    mkdirSync(staticDir);
+    writeFileSync(join(staticDir, 'slow.js'), 'x'.repeat(64 * 1024), 'utf8');
+
+    let openedFd;
+    let closeCount = 0;
+    let streamDestroyed = false;
+    let firstChunkSent;
+    const firstChunkPromise = new Promise((resolve) => {
+      firstChunkSent = resolve;
+    });
+    let closedResolve;
+    const closedPromise = new Promise((resolve) => {
+      closedResolve = resolve;
+    });
+
+    const staticFs = {
+      lstat: lstatSync,
+      realpath: realpathSync,
+      fstat: fstatSync,
+      open(path, flags) {
+        openedFd = openSync(path, flags);
+        return openedFd;
+      },
+      close(fd) {
+        closeCount += 1;
+        closeSync(fd);
+        closedResolve();
+      },
+      createReadStream() {
+        let emitted = false;
+        const stream = new Readable({
+          read() {
+            if (!emitted) {
+              emitted = true;
+              this.push(Buffer.from('first-chunk-data'));
+              firstChunkSent();
+            }
+          },
+          destroy(err, cb) {
+            streamDestroyed = true;
+            cb(err);
+          },
+        });
+        return stream;
+      },
+    };
+
+    const server = createBackendServer(
+      { STELLAR_NETWORK: 'TESTNET' },
+      { staticDir, staticFs },
+    );
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+
+    try {
+      const address = server.address();
+      assert.ok(address && typeof address === 'object');
+
+      await new Promise((resolve) => {
+        const req = http.get(
+          {
+            hostname: '127.0.0.1',
+            port: address.port,
+            path: '/slow.js',
+          },
+          (res) => {
+            res.once('data', () => {
+              req.destroy();
+              resolve();
+            });
+          },
+        );
+        req.on('error', () => {
+          resolve();
+        });
+      });
+
+      await firstChunkPromise;
+      await closedPromise;
+
+      assert.notEqual(openedFd, undefined);
+      assert.equal(closeCount, 1);
+      assert.equal(streamDestroyed, true);
+    } finally {
+      server.close();
+    }
+  });
+});
+
+test('returns safe 500 without leaking paths or OS codes for unreadable or stream-errored static assets', async () => {
+  await withTemporaryDirectory(async (root) => {
+    const staticDir = join(root, 'static');
+    mkdirSync(staticDir);
+    const assetPath = join(staticDir, 'protected.js');
+    writeFileSync(assetPath, 'console.log("ok");', 'utf8');
+
+    // Case 1: EACCES during open
+    const eaccesFs = {
+      lstat: lstatSync,
+      realpath: realpathSync,
+      fstat: fstatSync,
+      close: closeSync,
+      createReadStream,
+      open() {
+        const err = new Error(`EACCES: permission denied, open '${assetPath}'`);
+        err.code = 'EACCES';
+        throw err;
+      },
+    };
+
+    const eaccesRes = await serveStaticPath(
+      staticDir,
+      '/protected.js',
+      'GET',
+      eaccesFs,
+    );
+    assert.equal(eaccesRes.status, 500);
+    for (const [header, value] of Object.entries(BASELINE_SECURITY_HEADERS)) {
+      assert.equal(eaccesRes.headers.get(header), value);
+    }
+    const eaccesBody = await eaccesRes.text();
+    assert.deepEqual(JSON.parse(eaccesBody), { error: 'internal_error' });
+    assert.doesNotMatch(eaccesBody, /EACCES|permission denied|protected\.js/i);
+
+    // Case 2: Stream read error (EIO) before headers are sent closes descriptor cleanly
+    let closedCount = 0;
+    const eioFs = {
+      lstat: lstatSync,
+      realpath: realpathSync,
+      fstat: fstatSync,
+      open: openSync,
+      close(fd) {
+        closedCount += 1;
+        closeSync(fd);
+      },
+      createReadStream() {
+        return new Readable({
+          read() {
+            const err = new Error(`EIO: i/o error reading '${assetPath}'`);
+            err.code = 'EIO';
+            this.destroy(err);
+          },
+        });
+      },
+    };
+
+    const eioRes = await serveStaticPath(
+      staticDir,
+      '/protected.js',
+      'GET',
+      eioFs,
+    );
+    assert.equal(eioRes.status, 500);
+    const eioBody = await eioRes.text();
+    assert.deepEqual(JSON.parse(eioBody), { error: 'internal_error' });
+    assert.doesNotMatch(eioBody, /EIO|protected\.js/i);
+    assert.equal(closedCount, 1);
+  });
+});
+
+test('HEAD static asset returns matching content-length and closes descriptor without creating a read stream', async () => {
+  await withTemporaryDirectory(async (root) => {
+    const staticDir = join(root, 'static');
+    mkdirSync(staticDir);
+    const content = 'export const x = 42;\n';
+    writeFileSync(join(staticDir, 'mod.js'), content, 'utf8');
+
+    let streamCalled = false;
+    let closeCount = 0;
+    const staticFs = {
+      lstat: lstatSync,
+      realpath: realpathSync,
+      fstat: fstatSync,
+      open: openSync,
+      close(fd) {
+        closeCount += 1;
+        closeSync(fd);
+      },
+      createReadStream() {
+        streamCalled = true;
+        throw new Error('HEAD should not create a read stream');
+      },
+    };
+
+    const headRes = await serveStaticPath(
+      staticDir,
+      '/mod.js',
+      'HEAD',
+      staticFs,
+    );
+    assert.equal(headRes.status, 200);
+    assert.equal(
+      headRes.headers.get('content-length'),
+      String(Buffer.byteLength(content, 'utf8')),
+    );
+    assert.equal(await headRes.text(), '');
+    assert.equal(streamCalled, false);
+    assert.equal(closeCount, 1);
+  });
 });

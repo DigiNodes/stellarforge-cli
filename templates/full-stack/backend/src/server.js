@@ -2,10 +2,10 @@ import { Buffer } from 'node:buffer';
 import {
   closeSync,
   constants,
+  createReadStream,
   fstatSync,
   lstatSync,
   openSync,
-  readFileSync,
   realpathSync,
 } from 'node:fs';
 import { createServer } from 'node:http';
@@ -56,17 +56,32 @@ const MAINNET_ENDPOINT_HOSTS = new Set([
   'horizon-mainnet.stellar.org',
   'soroban-mainnet.stellar.org',
 ]);
+export const STATIC_ASSET_HIGH_WATER_MARK = 16 * 1024;
+
 const STATIC_ASSET_OPEN_FLAGS =
   constants.O_RDONLY |
   (typeof constants.O_NOFOLLOW === 'number' ? constants.O_NOFOLLOW : 0);
 const STATIC_ASSET_FS = {
   close: closeSync,
+  createReadStream,
   fstat: fstatSync,
   lstat: lstatSync,
   open: openSync,
-  read: readFileSync,
   realpath: realpathSync,
 };
+
+const NOT_FOUND_ERROR_CODES = new Set(['ENOENT', 'ENOTDIR', 'ELOOP', 'EISDIR']);
+
+function closeDescriptorSafely(fileSystem, descriptor) {
+  if (descriptor === undefined) {
+    return;
+  }
+  try {
+    fileSystem.close(descriptor);
+  } catch {
+    // Ignore close errors during cleanup.
+  }
+}
 
 function isPathContained(rootPath, targetPath) {
   const relativePath = relative(rootPath, targetPath);
@@ -80,8 +95,7 @@ function isPathContained(rootPath, targetPath) {
 
 function isSamePath(leftPath, rightPath) {
   return (
-    relative(leftPath, rightPath) === '' &&
-    relative(rightPath, leftPath) === ''
+    relative(leftPath, rightPath) === '' && relative(rightPath, leftPath) === ''
   );
 }
 
@@ -93,12 +107,12 @@ function hasSameFileIdentity(left, right) {
   );
 }
 
-function readStaticAsset(staticDir, relativeAssetPath, fileSystem) {
+function openStaticAsset(staticDir, relativeAssetPath, fileSystem) {
   let descriptor;
   try {
     const rootEntry = fileSystem.lstat(staticDir);
     if (rootEntry.isSymbolicLink() || !rootEntry.isDirectory()) {
-      return undefined;
+      return { status: 'not_found' };
     }
 
     const rootPath = fileSystem.realpath(staticDir);
@@ -108,7 +122,7 @@ function readStaticAsset(staticDir, relativeAssetPath, fileSystem) {
       !canonicalRootEntry.isDirectory() ||
       !hasSameFileIdentity(rootEntry, canonicalRootEntry)
     ) {
-      return undefined;
+      return { status: 'not_found' };
     }
 
     const targetPath = resolve(rootPath, relativeAssetPath);
@@ -116,12 +130,10 @@ function readStaticAsset(staticDir, relativeAssetPath, fileSystem) {
       !isPathContained(rootPath, targetPath) ||
       isSamePath(rootPath, targetPath)
     ) {
-      return undefined;
+      return { status: 'not_found' };
     }
 
-    const inspectedEntries = [
-      { path: rootPath, metadata: canonicalRootEntry },
-    ];
+    const inspectedEntries = [{ path: rootPath, metadata: canonicalRootEntry }];
     const targetParts = relative(rootPath, targetPath).split(sep);
     let currentPath = rootPath;
     for (let index = 0; index < targetParts.length; index += 1) {
@@ -132,14 +144,14 @@ function readStaticAsset(staticDir, relativeAssetPath, fileSystem) {
         metadata.isSymbolicLink() ||
         (isFile ? !metadata.isFile() : !metadata.isDirectory())
       ) {
-        return undefined;
+        return { status: 'not_found' };
       }
       inspectedEntries.push({ path: currentPath, metadata });
     }
 
     const canonicalTarget = fileSystem.realpath(targetPath);
     if (!isPathContained(rootPath, canonicalTarget)) {
-      return undefined;
+      return { status: 'not_found' };
     }
 
     descriptor = fileSystem.open(canonicalTarget, STATIC_ASSET_OPEN_FLAGS);
@@ -151,7 +163,8 @@ function readStaticAsset(staticDir, relativeAssetPath, fileSystem) {
         openedFile,
       )
     ) {
-      return undefined;
+      closeDescriptorSafely(fileSystem, descriptor);
+      return { status: 'not_found' };
     }
 
     const currentRoot = fileSystem.lstat(staticDir);
@@ -161,7 +174,8 @@ function readStaticAsset(staticDir, relativeAssetPath, fileSystem) {
       !hasSameFileIdentity(rootEntry, currentRoot) ||
       !isSamePath(fileSystem.realpath(staticDir), rootPath)
     ) {
-      return undefined;
+      closeDescriptorSafely(fileSystem, descriptor);
+      return { status: 'not_found' };
     }
 
     for (let index = 0; index < inspectedEntries.length; index += 1) {
@@ -173,7 +187,8 @@ function readStaticAsset(staticDir, relativeAssetPath, fileSystem) {
         (isFile ? !currentEntry.isFile() : !currentEntry.isDirectory()) ||
         !hasSameFileIdentity(entry.metadata, currentEntry)
       ) {
-        return undefined;
+        closeDescriptorSafely(fileSystem, descriptor);
+        return { status: 'not_found' };
       }
     }
 
@@ -186,17 +201,144 @@ function readStaticAsset(staticDir, relativeAssetPath, fileSystem) {
       !currentFile.isFile() ||
       !hasSameFileIdentity(openedFile, currentFile)
     ) {
-      return undefined;
+      closeDescriptorSafely(fileSystem, descriptor);
+      return { status: 'not_found' };
     }
 
-    return fileSystem.read(descriptor);
-  } catch {
-    return undefined;
-  } finally {
-    if (descriptor !== undefined) {
-      fileSystem.close(descriptor);
+    return {
+      status: 'ok',
+      descriptor,
+      size: openedFile.size,
+    };
+  } catch (error) {
+    closeDescriptorSafely(fileSystem, descriptor);
+    if (
+      error &&
+      typeof error.code === 'string' &&
+      NOT_FOUND_ERROR_CODES.has(error.code)
+    ) {
+      return { status: 'not_found' };
     }
+    return { status: 'error' };
   }
+}
+
+function streamStaticAsset({
+  descriptor,
+  size,
+  contentType,
+  method,
+  response,
+  fileSystem,
+}) {
+  let closed = false;
+  const closeOnce = () => {
+    if (closed) {
+      return;
+    }
+    closed = true;
+    closeDescriptorSafely(fileSystem, descriptor);
+  };
+
+  const headers = {
+    ...BASELINE_SECURITY_HEADERS,
+    'content-type': contentType,
+    'content-length': String(size),
+    'cache-control': 'no-cache',
+  };
+
+  if (method === 'HEAD') {
+    closeOnce();
+    response.writeHead(200, headers);
+    response.end();
+    return Promise.resolve();
+  }
+
+  return new Promise((resolveStream) => {
+    const createStream = fileSystem.createReadStream ?? createReadStream;
+    let stream;
+    try {
+      stream = createStream(null, {
+        fd: descriptor,
+        autoClose: false,
+        highWaterMark: STATIC_ASSET_HIGH_WATER_MARK,
+      });
+    } catch {
+      closeOnce();
+      if (!response.destroyed && !response.writableEnded) {
+        sendJson(response, 500, { error: 'internal_error' });
+      }
+      resolveStream();
+      return;
+    }
+
+    let settled = false;
+    const finish = () => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      closeOnce();
+      resolveStream();
+    };
+
+    const onResponseClose = () => {
+      if (!response.writableFinished) {
+        stream.destroy();
+      }
+      finish();
+    };
+
+    response.once('close', onResponseClose);
+
+    stream.once('error', () => {
+      response.off('close', onResponseClose);
+      stream.destroy();
+      closeOnce();
+      if (!response.destroyed && !response.writableEnded) {
+        if (!response.headersSent) {
+          sendJson(response, 500, { error: 'internal_error' });
+        } else {
+          response.destroy();
+        }
+      }
+      finish();
+    });
+
+    stream.on('data', (chunk) => {
+      if (settled || response.destroyed || response.writableEnded) {
+        stream.destroy();
+        return;
+      }
+      if (!response.headersSent) {
+        response.writeHead(200, headers);
+      }
+      if (!response.write(chunk)) {
+        stream.pause();
+        response.once('drain', () => {
+          if (!settled && !stream.destroyed && !response.destroyed) {
+            stream.resume();
+          }
+        });
+      }
+    });
+
+    stream.once('end', () => {
+      response.off('close', onResponseClose);
+      if (!response.destroyed && !response.writableEnded) {
+        if (!response.headersSent) {
+          response.writeHead(200, headers);
+        }
+        response.end();
+      }
+      stream.destroy();
+      finish();
+    });
+
+    stream.once('close', () => {
+      finish();
+    });
+  });
 }
 
 export class BackendConfigurationError extends Error {
@@ -538,7 +680,9 @@ export function createRequestHandler(
       }
     }
 
-    const route = Object.hasOwn(routes, pathname) ? routes[pathname] : undefined;
+    const route = Object.hasOwn(routes, pathname)
+      ? routes[pathname]
+      : undefined;
     if (route) {
       if (!route.methods.includes(method)) {
         sendJson(
@@ -588,26 +732,25 @@ export function createRequestHandler(
         const contentType = STATIC_MIME_TYPES[ext];
 
         if (contentType) {
-          try {
-            const content = readStaticAsset(
-              staticDir,
-              relativeAssetPath,
-              staticFileSystem,
-            );
-            if (content !== undefined) {
-              sendResponse(
-                response,
-                200,
-                {
-                  'content-type': contentType,
-                  'cache-control': 'no-cache',
-                },
-                method === 'HEAD' ? undefined : content,
-              );
-              return;
-            }
-          } catch {
-            // Fall through to 404
+          const asset = openStaticAsset(
+            staticDir,
+            relativeAssetPath,
+            staticFileSystem,
+          );
+          if (asset.status === 'ok') {
+            await streamStaticAsset({
+              descriptor: asset.descriptor,
+              size: asset.size,
+              contentType,
+              method,
+              response,
+              fileSystem: staticFileSystem,
+            });
+            return;
+          }
+          if (asset.status === 'error') {
+            sendJson(response, 500, { error: 'internal_error' });
+            return;
           }
         }
       }
