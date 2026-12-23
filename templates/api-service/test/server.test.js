@@ -161,37 +161,14 @@ test('health route rejects invalid HTTP methods', async () => {
 
     const baseUrl = `http://127.0.0.1:${address.port}`;
 
-    // Test POST to /health
-    const postResponse = await globalThis.fetch(`${baseUrl}/health`, {
-      method: 'POST',
-    });
-    assert.equal(postResponse.status, 404);
-    const postPayload = await postResponse.json();
-    assert.deepEqual(postPayload, { error: 'not_found' });
-
-    // Test PUT to /health
-    const putResponse = await globalThis.fetch(`${baseUrl}/health`, {
-      method: 'PUT',
-    });
-    assert.equal(putResponse.status, 404);
-    const putPayload = await putResponse.json();
-    assert.deepEqual(putPayload, { error: 'not_found' });
-
-    // Test DELETE to /health
-    const deleteResponse = await globalThis.fetch(`${baseUrl}/health`, {
-      method: 'DELETE',
-    });
-    assert.equal(deleteResponse.status, 404);
-    const deletePayload = await deleteResponse.json();
-    assert.deepEqual(deletePayload, { error: 'not_found' });
-
-    // Test PATCH to /health
-    const patchResponse = await globalThis.fetch(`${baseUrl}/health`, {
-      method: 'PATCH',
-    });
-    assert.equal(patchResponse.status, 404);
-    const patchPayload = await patchResponse.json();
-    assert.deepEqual(patchPayload, { error: 'not_found' });
+    for (const method of ['POST', 'PUT', 'DELETE', 'PATCH']) {
+      const response = await globalThis.fetch(`${baseUrl}/health`, {
+        method,
+      });
+      assert.equal(response.status, 405);
+      assert.deepEqual(await response.json(), { error: 'method_not_allowed' });
+      assert.equal(response.headers.get('allow'), 'GET, OPTIONS');
+    }
   } finally {
     await new Promise((resolve, reject) => {
       server.close((error) => (error ? reject(error) : resolve()));
@@ -530,8 +507,9 @@ test('ready route rejects invalid HTTP methods', async () => {
 
     for (const method of ['POST', 'PUT', 'DELETE', 'PATCH']) {
       const response = await globalThis.fetch(`${baseUrl}/ready`, { method });
-      assert.equal(response.status, 404);
-      assert.deepEqual(await response.json(), { error: 'not_found' });
+      assert.equal(response.status, 405);
+      assert.deepEqual(await response.json(), { error: 'method_not_allowed' });
+      assert.equal(response.headers.get('allow'), 'GET, OPTIONS');
     }
   } finally {
     await new Promise((resolve, reject) => {
@@ -1208,7 +1186,7 @@ test('preflight exposes only intended CORS methods and headers', async () => {
   }
 });
 
-test('unsupported methods reject bodies before parsing', async () => {
+test('unsupported methods use bounded body parsing and never echo payloads', async () => {
   const server = createApiServer({});
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -1217,25 +1195,40 @@ test('unsupported methods reject bodies before parsing', async () => {
     const { port } = server.address();
     const secret = 'payload-secret-abc123';
     const cases = [
-      { 'content-type': 'text/plain', body: secret },
       {
-        'content-type': 'application/json; charset=utf-8',
-        body: `{"secret":"${secret}",`,
+        contentType: 'text/plain',
+        body: secret,
+        expectedStatus: 415,
+        expectedError: 'unsupported_media_type',
       },
       {
-        'content-type': 'application/json',
-        body: JSON.stringify({ secret: secret.repeat(20) }),
+        contentType: 'application/json; charset=utf-8',
+        body: `{"secret":"${secret}",`,
+        expectedStatus: 400,
+        expectedError: 'malformed_json',
+      },
+      {
+        contentType: 'application/json',
+        body: 'x'.repeat(MAX_REQUEST_BODY_BYTES + 1),
+        expectedStatus: 413,
+        expectedError: 'payload_too_large',
+      },
+      {
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true }),
+        expectedStatus: 405,
+        expectedError: 'method_not_allowed',
       },
     ];
 
-    for (const { 'content-type': contentType, body } of cases) {
+    for (const { contentType, body, expectedStatus, expectedError } of cases) {
       const response = await globalThis.fetch(
         `http://127.0.0.1:${port}/health`,
         { method: 'POST', headers: { 'content-type': contentType }, body },
       );
-      assert.equal(response.status, 404);
+      assert.equal(response.status, expectedStatus);
       const payload = await response.json();
-      assert.deepEqual(payload, { error: 'not_found' });
+      assert.deepEqual(payload, { error: expectedError });
       assert.doesNotMatch(JSON.stringify(payload), /abc123|payload-secret/);
     }
   } finally {
@@ -1546,6 +1539,194 @@ test('exported JSON body reader keeps the documented default limit and honors cu
     error: 'payload_too_large',
   });
   assert.equal(overCustomLimit.resumed, true);
+});
+
+test('every response path carries baseline security headers (response matrix)', async () => {
+  const allowedOrigin = 'https://app.example.com';
+  const server = createApiServer({
+    STELLAR_NETWORK: 'TESTNET',
+    API_CORS_ALLOWED_ORIGINS: allowedOrigin,
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+
+  try {
+    const { port } = server.address();
+    const base = `http://127.0.0.1:${port}`;
+
+    const expectSecurityHeaders = (response, expectedStatus, { allowJson = true } = {}) => {
+      assert.equal(response.status, expectedStatus);
+      for (const [header, value] of Object.entries(BASELINE_SECURITY_HEADERS)) {
+        assert.equal(response.headers.get(header), value, `${header} on ${expectedStatus}`);
+      }
+      assert.equal(response.headers.get('strict-transport-security'), null);
+      assert.match(response.headers.get(CORRELATION_ID_HEADER) ?? '', /^[0-9a-f-]{36}$/);
+      assert.equal(
+        response.headers.get(REQUEST_ID_HEADER),
+        response.headers.get(CORRELATION_ID_HEADER),
+      );
+      if (allowJson) {
+        assert.equal(response.headers.get('content-type'), 'application/json');
+      }
+    };
+
+    const cases = [
+      {
+        name: '200 success',
+        request: () => globalThis.fetch(`${base}/health`),
+        status: 200,
+      },
+      {
+        name: '404 not found',
+        request: () => globalThis.fetch(`${base}/nope`),
+        status: 404,
+      },
+      {
+        name: '405 method not allowed',
+        request: () => globalThis.fetch(`${base}/health`, { method: 'POST' }),
+        status: 405,
+        after: async (response) => {
+          assert.equal(response.headers.get('allow'), 'GET, OPTIONS');
+        },
+      },
+      {
+        name: '415 unsupported media type',
+        request: () =>
+          globalThis.fetch(`${base}/health`, {
+            method: 'POST',
+            headers: { 'content-type': 'text/plain' },
+            body: 'x',
+          }),
+        status: 415,
+      },
+      {
+        name: '400 malformed json',
+        request: () =>
+          globalThis.fetch(`${base}/health`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: '{',
+          }),
+        status: 400,
+      },
+      {
+        name: '413 payload too large',
+        request: () =>
+          globalThis.fetch(`${base}/health`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: 'x'.repeat(MAX_REQUEST_BODY_BYTES + 1),
+          }),
+        status: 413,
+      },
+      {
+        name: '503 unavailable (readiness during init failure)',
+        request: null,
+        status: 503,
+      },
+    ];
+
+    for (const testCase of cases) {
+      if (testCase.request === null) continue;
+      const response = await testCase.request();
+      expectSecurityHeaders(response, testCase.status);
+      if (testCase.after) await testCase.after(response);
+      await response.json();
+    }
+
+    // 503 unavailable path from a dedicated server stuck initializing.
+    const unavailableServer = createApiServer(
+      { STELLAR_NETWORK: 'TESTNET' },
+      { initialize: () => new Promise(() => {}), initializationTimeoutMs: 5000 },
+    );
+    unavailableServer.listen(0, '127.0.0.1');
+    await once(unavailableServer, 'listening');
+    try {
+      const unavailablePort = unavailableServer.address().port;
+      const ready = await globalThis.fetch(`http://127.0.0.1:${unavailablePort}/ready`);
+      expectSecurityHeaders(ready, 503);
+      assert.deepEqual(await ready.json(), { status: 'unavailable' });
+
+      const network = await globalThis.fetch(
+        `http://127.0.0.1:${unavailablePort}/stellar/network`,
+      );
+      expectSecurityHeaders(network, 503);
+      assert.deepEqual(await network.json(), { status: 'unavailable' });
+    } finally {
+      await new Promise((resolve, reject) => {
+        unavailableServer.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+
+    // OPTIONS preflight success (204, empty body)
+    const preflight = await rawRequest(port, '/health', 'OPTIONS', {
+      origin: allowedOrigin,
+      'access-control-request-method': 'GET',
+      'access-control-request-headers': 'content-type, x-correlation-id',
+    });
+    assert.equal(preflight.status, 204);
+    for (const [header, value] of Object.entries(BASELINE_SECURITY_HEADERS)) {
+      assert.equal(preflight.headers[header], value, `${header} on 204`);
+    }
+    assert.equal(preflight.headers[CORRELATION_ID_HEADER], preflight.headers[REQUEST_ID_HEADER]);
+    assert.match(preflight.headers[CORRELATION_ID_HEADER], /^[0-9a-f-]{36}$/);
+    assert.equal(preflight.headers['access-control-allow-origin'], allowedOrigin);
+    assert.equal(preflight.body, '');
+
+    // OPTIONS preflight rejected (403)
+    const rejectedPreflight = await rawRequest(port, '/health', 'OPTIONS', {
+      origin: 'https://evil.example.com',
+      'access-control-request-method': 'GET',
+    });
+    assert.equal(rejectedPreflight.status, 403);
+    for (const [header, value] of Object.entries(BASELINE_SECURITY_HEADERS)) {
+      assert.equal(rejectedPreflight.headers[header], value, `${header} on 403 preflight`);
+    }
+    assert.equal(rejectedPreflight.headers['content-type'], 'application/json');
+    assert.deepEqual(JSON.parse(rejectedPreflight.body), { error: 'origin_not_allowed' });
+
+    // CORS-rejected actual request (403)
+    const rejectedActual = await globalThis.fetch(`${base}/health`, {
+      headers: { origin: 'https://evil.example.com' },
+    });
+    expectSecurityHeaders(rejectedActual, 403);
+    assert.deepEqual(await rejectedActual.json(), { error: 'origin_not_allowed' });
+
+    // 405/400/413/415 on ready and stellar routes also carry headers.
+    for (const route of ['/ready', '/stellar/network']) {
+      const methodNotAllowed = await globalThis.fetch(`${base}${route}`, { method: 'POST' });
+      expectSecurityHeaders(methodNotAllowed, 405);
+      assert.deepEqual(await methodNotAllowed.json(), { error: 'method_not_allowed' });
+
+      const bad = await globalThis.fetch(`${base}${route}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{',
+      });
+      expectSecurityHeaders(bad, 400);
+      assert.deepEqual(await bad.json(), { error: 'malformed_json' });
+
+      const tooLarge = await globalThis.fetch(`${base}${route}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: 'x'.repeat(MAX_REQUEST_BODY_BYTES + 1),
+      });
+      expectSecurityHeaders(tooLarge, 413);
+      assert.deepEqual(await tooLarge.json(), { error: 'payload_too_large' });
+
+      const unsupported = await globalThis.fetch(`${base}${route}`, {
+        method: 'POST',
+        headers: { 'content-type': 'text/plain' },
+        body: 'x',
+      });
+      expectSecurityHeaders(unsupported, 415);
+      assert.deepEqual(await unsupported.json(), { error: 'unsupported_media_type' });
+    }
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
 });
 
 test('graceful shutdown stops accepting work, drains once, and is idempotent', async () => {
