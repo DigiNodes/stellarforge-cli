@@ -196,10 +196,7 @@ export function readJsonBody(
     let receivedBytes = 0;
     const chunks = [];
     let settled = false;
-    const bodyTimer = setTimeout(() => {
-      rejectBody(408, 'request_timeout');
-    }, timeoutMs);
-    bodyTimer.unref?.();
+    let bodyTimer;
 
     const rejectBody = (status, error) => {
       if (settled) {
@@ -207,11 +204,16 @@ export function readJsonBody(
       }
 
       settled = true;
-  clearTimeout(bodyTimer);
+      clearTimeout(bodyTimer);
       chunks.length = 0;
       request.resume?.();
       resolveBody({ ok: false, status, error });
     };
+
+    bodyTimer = setTimeout(() => {
+      rejectBody(408, 'request_timeout');
+    }, timeoutMs);
+    bodyTimer.unref?.();
 
     request.on('data', (chunk) => {
       if (settled) {
@@ -487,17 +489,47 @@ export function createRequestHandler(
     }
 
     // Current routes are GET-only. Resolve the route before reading any
-    // request body so unsupported paths and methods always get 404 without
-    // parsing or buffering the payload. A future route that accepts a body
-    // must opt in to bounded parsing with readJsonBody().
-    if (request.method === 'GET' && request.url === '/health') {
+    // request body so unsupported paths and methods always get 404/405 without
+    // parsing or buffering the payload. A future route that accepts a body must
+    // opt in to bounded parsing with readJsonBody().
+    const route =
+      request.url === '/health' ||
+      request.url === '/ready' ||
+      request.url === '/stellar/network'
+        ? request.url
+        : null;
+
+    if (route !== null && request.method !== 'GET') {
+      const contentLength = request.headers?.['content-length'];
+      const transferEncoding = request.headers?.['transfer-encoding'];
+      const hasBody =
+        transferEncoding !== undefined ||
+        (contentLength !== undefined && contentLength !== '0');
+      if (hasBody) {
+        const bodyResult = await readJsonBody(request);
+        if (!bodyResult.ok) {
+          send(bodyResult.status, { error: bodyResult.error }, cors.headers);
+          return;
+        }
+      } else {
+        request.resume?.();
+      }
+
+      send(405, { error: 'method_not_allowed' }, {
+        ...cors.headers,
+        allow: 'GET, OPTIONS',
+      });
+      return;
+    }
+
+    if (request.method === 'GET' && route === '/health') {
       // Liveness is local and O(1): process is up, nothing else is implied.
       // No configuration values, no Stellar calls, no initialization state.
       send(200, { status: 'ok' }, cors.headers);
       return;
     }
 
-    if (request.method === 'GET' && request.url === '/ready') {
+    if (request.method === 'GET' && route === '/ready') {
       if (state.status === 'ready') {
         send(200, { status: 'ready' }, cors.headers);
         return;
@@ -507,7 +539,7 @@ export function createRequestHandler(
       return;
     }
 
-    if (request.method === 'GET' && request.url === '/stellar/network') {
+    if (request.method === 'GET' && route === '/stellar/network') {
       if (state.status !== 'ready' || !stellar) {
         send(503, { status: 'unavailable' }, cors.headers);
         return;
