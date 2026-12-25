@@ -2,8 +2,12 @@ name: Research / architecture investigation
 description: Propose a bounded investigation before an implementation decision
 title: "[Research]: "
 labels:
-  - "type: research"
+  - "type: maintenance"
 body:
+  - type: markdown
+    attributes:
+      value: |
+        **Research-only:** this issue requests evidence and a decision-ready deliverable. It does not authorize implementation. Changes to cross-repository contracts or governance must be proposed in `DigiNodes/StellarForge` before component implementation is planned.
   - type: textarea
     id: question
     attributes:
