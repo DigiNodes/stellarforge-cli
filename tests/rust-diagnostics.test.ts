@@ -221,7 +221,6 @@ describe('Cargo diagnostic', () => {
     expect(diagnostic.message).toBe('Cargo returned an unrecognized version.');
   });
 
-
   it('passes Cargo 1.84.0 and newer', () => {
     const execute: RunCommand = () =>
       result(0, 'cargo 1.84.0 (7721c8e 2024-10-02)\n');
