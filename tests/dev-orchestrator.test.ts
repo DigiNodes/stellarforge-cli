@@ -354,6 +354,27 @@ describe('development process supervisor', () => {
     expect(captured.stdoutText()).toContain('[REDACTED]');
   });
 
+  it('redacts secret assignments before masking overlapping environment values', async () => {
+    const child = new FakeChild();
+    const captured = createCapturedTerminalOutput();
+    const running = superviseDevProcesses([SPEC], {
+      output: captured.output,
+      environment: {
+        PATH: '/usr/bin',
+        CUSTOM_GENERIC: 'API_TOKEN',
+      },
+      spawnProcess: () => child,
+      signalSource: new FakeSignalSource(),
+    });
+
+    child.stdout.write('API_TOKEN=unrecognized-secret-value-123\\n');
+    child.emitExit(0, null);
+    await running;
+
+    expect(captured.stdoutText()).not.toContain('unrecognized-secret-value-123');
+    expect(captured.stdoutText()).toContain('[REDACTED]');
+  });
+
   it('fails closed on budget overflow and never prints raw environment values', async () => {
     const child = new FakeChild();
     const captured = createCapturedTerminalOutput();
