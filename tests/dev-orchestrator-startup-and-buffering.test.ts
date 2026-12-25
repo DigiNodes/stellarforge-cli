@@ -134,7 +134,9 @@ describe('dev supervisor startup order (#158)', () => {
     await running;
   });
 
-  it('spawns a child before registering the next, so a startup failure is deterministic', async () => {
+  it(
+    'spawns a child before registering the next, so a startup failure is deterministic',
+    async () => {
     const started: string[] = [];
 
     await expect(
@@ -153,7 +155,8 @@ describe('dev supervisor startup order (#158)', () => {
     // The failure is reported against the spec that actually failed, and the
     // workflow before it was started in order.
     expect(started).toEqual(['database', 'api']);
-  });
+    },
+  );
 
   it('never passes a shell, whatever the declared command', async () => {
     const seen: Array<{ command: string; args: readonly string[] }> = [];
@@ -200,7 +203,9 @@ describe('dev supervisor partial-line buffering (#159)', () => {
     await running;
   });
 
-  it('reassembles a secret-like value split across chunks and redacts it whole', async () => {
+  it(
+    'reassembles a secret-like value split across chunks and redacts it whole',
+    async () => {
     const captured = createCapturedTerminalOutput();
     const child = new FakeChild();
 
@@ -225,9 +230,12 @@ describe('dev supervisor partial-line buffering (#159)', () => {
 
     child.emitExit(0, null);
     await running;
-  });
+    },
+  );
 
-  it('buffers stderr independently so the two streams do not interleave', async () => {
+  it(
+    'buffers stderr independently so the two streams do not interleave',
+    async () => {
     const captured = createCapturedTerminalOutput();
     const child = new FakeChild();
 
@@ -252,7 +260,8 @@ describe('dev supervisor partial-line buffering (#159)', () => {
 
     child.emitExit(0, null);
     await running;
-  });
+    },
+  );
 
   it('flushes a trailing partial line on stream end', async () => {
     const captured = createCapturedTerminalOutput();
@@ -279,7 +288,9 @@ describe('dev supervisor partial-line buffering (#159)', () => {
 });
 
 describe('dev supervisor bare CR progress frames (#392)', () => {
-  it('treats a bare CR as a line boundary and emits each progress frame', async () => {
+  it(
+    'treats a bare CR as a line boundary and emits each progress frame',
+    async () => {
     const captured = createCapturedTerminalOutput();
     const child = new FakeChild();
 
@@ -302,9 +313,12 @@ describe('dev supervisor bare CR progress frames (#392)', () => {
 
     child.emitExit(0, null);
     await running;
-  });
+    },
+  );
 
-  it('handles LF, CRLF and bare CR deterministically in one stream', async () => {
+  it(
+    'handles LF, CRLF and bare CR deterministically in one stream',
+    async () => {
     const captured = createCapturedTerminalOutput();
     const child = new FakeChild();
 
@@ -329,7 +343,8 @@ describe('dev supervisor bare CR progress frames (#392)', () => {
 
     child.emitExit(0, null);
     await running;
-  });
+    },
+  );
 
   it('drops empty CR frames without printing blank lines', async () => {
     const captured = createCapturedTerminalOutput();
@@ -350,7 +365,9 @@ describe('dev supervisor bare CR progress frames (#392)', () => {
     await running;
   });
 
-  it('keeps the 64 KiB pending bound effective for unterminated output', async () => {
+  it(
+    'keeps the 64 KiB pending bound effective for unterminated output',
+    async () => {
     const captured = createCapturedTerminalOutput();
     const child = new FakeChild();
 
@@ -364,7 +381,7 @@ describe('dev supervisor bare CR progress frames (#392)', () => {
     // growing without limit. With chunked emission, we see multiple lines.
     child.stdout.write('y'.repeat(70 * 1024));
     await Promise.resolve();
-    
+
     const output = captured.stdoutText();
     // Output is emitted in chunks, each truncated to 8192 by redaction
     expect(output).toContain('[api] y');
@@ -373,9 +390,12 @@ describe('dev supervisor bare CR progress frames (#392)', () => {
 
     child.emitExit(0, null);
     await running;
-  });
+    },
+  );
 
-  it('redacts a sensitive assignment split across chunk boundaries near forced flush', async () => {
+  it(
+    'redacts a sensitive assignment split across chunk boundaries near forced flush',
+    async () => {
     const captured = createCapturedTerminalOutput();
     const child = new FakeChild();
 
@@ -389,7 +409,7 @@ describe('dev supervisor bare CR progress frames (#392)', () => {
     // across the boundary: first chunk ends mid-label, second chunk completes it.
     const chunk1 = 'x'.repeat(60 * 1024) + '\nlog: processing\napi_to';
     const chunk2 = 'ken=sk_live_ABCDEF0123456789\ndone\n';
-    
+
     child.stdout.write(chunk1);
     child.stdout.write(chunk2);
     await Promise.resolve();
@@ -402,7 +422,8 @@ describe('dev supervisor bare CR progress frames (#392)', () => {
 
     child.emitExit(0, null);
     await running;
-  });
+    },
+  );
 
   it('emits an over-long CR-terminated frame as a single line', async () => {
     const captured = createCapturedTerminalOutput();
@@ -426,7 +447,9 @@ describe('dev supervisor bare CR progress frames (#392)', () => {
     await running;
   });
 
-  it('redacts a secret-like value that completes on a bare CR boundary', async () => {
+  it(
+    'redacts a secret-like value that completes on a bare CR boundary',
+    async () => {
     const captured = createCapturedTerminalOutput();
     const child = new FakeChild();
 
@@ -446,11 +469,14 @@ describe('dev supervisor bare CR progress frames (#392)', () => {
 
     child.emitExit(0, null);
     await running;
-  });
+    },
+  );
 });
 
 describe('dev supervisor UTF-8 chunk decoding (#205)', () => {
-  it('reconstructs a multi-byte character split across byte chunks', async () => {
+  it(
+    'reconstructs a multi-byte character split across byte chunks',
+    async () => {
     const captured = createCapturedTerminalOutput();
     const child = new FakeChild();
 
@@ -469,7 +495,8 @@ describe('dev supervisor UTF-8 chunk decoding (#205)', () => {
 
     child.emitExit(0, null);
     await running;
-  });
+    },
+  );
 
   it('reconstructs a 4-byte code point split across chunks', async () => {
     const captured = createCapturedTerminalOutput();
@@ -520,7 +547,9 @@ describe('dev supervisor UTF-8 chunk decoding (#205)', () => {
     await running;
   });
 
-  it('emits U+FFFD for a truncated code point at stream end without throwing', async () => {
+  it(
+    'emits U+FFFD for a truncated code point at stream end without throwing',
+    async () => {
     const captured = createCapturedTerminalOutput();
     const child = new FakeChild();
 
@@ -543,9 +572,12 @@ describe('dev supervisor UTF-8 chunk decoding (#205)', () => {
 
     child.emitExit(0, null);
     await running;
-  });
+    },
+  );
 
-  it('still redacts a secret split across a multi-byte character boundary', async () => {
+  it(
+    'still redacts a secret split across a multi-byte character boundary',
+    async () => {
     const captured = createCapturedTerminalOutput();
     const child = new FakeChild();
 
@@ -571,10 +603,13 @@ describe('dev supervisor UTF-8 chunk decoding (#205)', () => {
 
     child.emitExit(0, null);
     await running;
-  });
+    },
+  );
 });
 describe('dev supervisor stdio completion (#206)', () => {
-  it('does not flush a pending sensitive assignment at process exit', async () => {
+  it(
+    'does not flush a pending sensitive assignment at process exit',
+    async () => {
     const captured = createCapturedTerminalOutput();
     const child = new FakeChild();
 
@@ -605,9 +640,12 @@ describe('dev supervisor stdio completion (#206)', () => {
     const emitted = captured.stdoutText();
     expect(emitted).not.toContain('sk_li');
     expect(emitted).toContain('secret: [REDACTED]');
-  });
+    },
+  );
 
-  it('redacts a sensitive assignment split across the exit boundary as one line', async () => {
+  it(
+    'redacts a sensitive assignment split across the exit boundary as one line',
+    async () => {
     const captured = createCapturedTerminalOutput();
     const child = new FakeChild();
 
@@ -629,9 +667,12 @@ describe('dev supervisor stdio completion (#206)', () => {
     const emitted = captured.stdoutText();
     expect(emitted).not.toContain('sk_li');
     expect(emitted).toContain('secret: [REDACTED]');
-  });
+    },
+  );
 
-  it('emits a final partial line exactly once after stdio completes', async () => {
+  it(
+    'emits a final partial line exactly once after stdio completes',
+    async () => {
     const captured = createCapturedTerminalOutput();
     const child = new FakeChild();
 
@@ -651,9 +692,12 @@ describe('dev supervisor stdio completion (#206)', () => {
 
     const occurrences = captured.stdoutText().split('[api] done').length - 1;
     expect(occurrences).toBe(1);
-  });
+    },
+  );
 
-  it('settles once exit is observed after both streams end (end-before-exit)', async () => {
+  it(
+    'settles once exit is observed after both streams end (end-before-exit)',
+    async () => {
     const captured = createCapturedTerminalOutput();
     const child = new FakeChild();
 
@@ -668,9 +712,12 @@ describe('dev supervisor stdio completion (#206)', () => {
     child.emitExit(0, null);
 
     await running;
-  });
+    },
+  );
 
-  it('settles once both streams end after exit is observed (exit-before-end)', async () => {
+  it(
+    'settles once both streams end after exit is observed (exit-before-end)',
+    async () => {
     const captured = createCapturedTerminalOutput();
     const child = new FakeChild();
 
@@ -685,7 +732,8 @@ describe('dev supervisor stdio completion (#206)', () => {
     child.stderr.end();
 
     await running;
-  });
+    },
+  );
 
   it('waits for both stdio streams, not just one', async () => {
     const captured = createCapturedTerminalOutput();
