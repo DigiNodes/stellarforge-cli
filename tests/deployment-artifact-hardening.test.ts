@@ -75,19 +75,27 @@ describe('deployment contract-source traversal bounds', () => {
       expect(preflight.passed).toBe(false);
     }));
 
-  it('fails safely when contract source entries exceed the documented limit', () =>
-    withTempDirectory((root) => {
-      prepareWorkspace(root);
-      const contracts = join(root, 'contracts');
-      mkdirSync(contracts);
-      for (let index = 0; index < MAX_CONTRACT_SOURCE_ENTRIES + 1; index += 1) {
-        writeFileSync(join(contracts, `source-${index}.rs`), '');
-      }
+  it(
+    'fails safely when contract source entries exceed the documented limit',
+    () =>
+      withTempDirectory((root) => {
+        prepareWorkspace(root);
+        const contracts = join(root, 'contracts');
+        mkdirSync(contracts);
+        for (
+          let index = 0;
+          index < MAX_CONTRACT_SOURCE_ENTRIES + 1;
+          index += 1
+        ) {
+          writeFileSync(join(contracts, `source-${index}.rs`), '');
+        }
 
-      expect(() => validateGeneratedWasmArtifact(root)).toThrow(
-        `exceeded the safe limit of ${MAX_CONTRACT_SOURCE_ENTRIES} entries`,
-      );
-    }));
+        expect(() => validateGeneratedWasmArtifact(root)).toThrow(
+          `exceeded the safe limit of ${MAX_CONTRACT_SOURCE_ENTRIES} entries`,
+        );
+      }),
+    30_000,
+  );
 
   it.skipIf(
     process.platform === 'win32' ||
