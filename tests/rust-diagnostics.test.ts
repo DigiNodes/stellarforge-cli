@@ -151,7 +151,9 @@ describe('Cargo diagnostic', () => {
     const diagnostic = createCargoDiagnostic(execute).run();
 
     expect(diagnostic.status).toBe('fail');
-    expect(diagnostic.message).toBe('Cargo returned an unrecognized version.');
+    expect(diagnostic.message).toBe(
+      'Cargo returned an unrecognized version.',
+    );
     expect(diagnostic.remediation).toBe(
       'Verify `cargo --version` works and reinstall Cargo if necessary.',
     );
