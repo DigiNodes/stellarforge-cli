@@ -353,6 +353,7 @@ function parseRequestHost(hostHeader) {
   if (
     host.length === 0 ||
     host !== hostHeader ||
+    // eslint-disable-next-line no-control-regex -- Reject control characters in an untrusted Host header.
     /[\u0000-\u0020\u007f,/?#@]/u.test(host)
   ) {
     return null;
@@ -426,6 +427,7 @@ function validateRequestTarget(requestUrl, hostHeader) {
   if (
     typeof requestUrl !== 'string' ||
     requestUrl.length === 0 ||
+    // eslint-disable-next-line no-control-regex -- Reject control characters in an untrusted request target.
     /[\u0000-\u0020\u007f#\\]/u.test(requestUrl) ||
     /%(?![0-9A-Fa-f]{2})/u.test(requestUrl)
   ) {
