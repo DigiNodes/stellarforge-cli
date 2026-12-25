@@ -27,6 +27,7 @@ A v1.0 release requires all required Automated and Manual items to pass and no r
 | `stellarforge doctor` reports bounded diagnostics and stable exit semantics | CI + E2E Smoke | Automated |
 | `stellarforge dev` uses safe supervised subprocesses | CI supervisor/command tests | Automated |
 | `stellarforge test` supports Node and Cargo project workflows | CI command tests | Automated |
+| `stellarforge validate` reports bounded local project findings with stable exit semantics | CI validation tests | Automated |
 | `stellarforge deploy` remains Testnet-only and rejects raw signing material | CI deploy tests + E2E mocked deploy | Automated |
 | Quick Start succeeds from a clean supported workstation | maintainer release-candidate walkthrough | Manual |
 
