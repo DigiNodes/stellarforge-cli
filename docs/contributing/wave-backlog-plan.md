@@ -2,7 +2,9 @@
 
 **Status: historical inventory and dependency graph.** The SW-001–SW-120 catalogue below records the original contributor backlog; it is not the current 125-issue quota.
 
-The current Wave planning target is **exactly 125 contributor-ready issues × 200 points each = 25,000 planned points**. The target is governed by [next-wave-issue-standard.md](./next-wave-issue-standard.md) and [drips-wave-operations.md](./drips-wave-operations.md). The earlier SW-221–SW-322 candidate batch was prepared under a 100-issue plan and is not automatically counted toward the current target. Reconcile every existing issue and PR before selecting candidates; assign additional SW IDs only after establishing the next unused sequence. Do not recycle historical IDs.
+The current Wave planning target is **exactly 125 contributor-ready issues × 200 points each = 25,000 planned points**. The target is governed by [next-wave-issue-standard.md](./next-wave-issue-standard.md) and [drips-wave-operations.md](./drips-wave-operations.md).
+
+**Backlog audit snapshot (2026-12-25):** 421 regular SW issue records exist through SW-422, with SW-277 intentionally unassigned; all are closed. Eight open MAINT-SW issues are maintainer-only and excluded from the contributor target. The earlier SW-221–SW-322 and SW-323–SW-422 batches are closed historical inventory. The next planned 125-issue range is SW-423–SW-547; verify no new issue has been created in that range before drafting or creating it.
 
 The SW-001–SW-120 dependency graph, point tiers, first-batch candidates, and taxonomy below are retained as a historical record. They are not the current Wave issue inventory or point schedule. Current issues must be designed from current `main` after the architecture and backlog audit. Stellar Wave activation and Drips point allocation remain suspended until explicitly authorized.
 
