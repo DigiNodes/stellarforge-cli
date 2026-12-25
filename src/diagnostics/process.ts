@@ -203,6 +203,14 @@ timeoutTimer.unref?.();
 
 const diagnosticDecoder = new TextDecoder('utf-8');
 
+function expectedUtf8SequenceLength(lead: number): number {
+  if ((lead & 0x80) === 0) return 1;
+  if ((lead & 0xe0) === 0xc0) return 2;
+  if ((lead & 0xf0) === 0xe0) return 3;
+  if ((lead & 0xf8) === 0xf0) return 4;
+  return 1;
+}
+
 function trimIncompleteUtf8Buffer(buffer: Buffer): Buffer {
   const length = buffer.length;
   if (length === 0) return buffer;
@@ -220,16 +228,7 @@ function trimIncompleteUtf8Buffer(buffer: Buffer): Buffer {
   if (index < 0) return buffer;
 
   const lead = buffer[index]!;
-  const expected =
-    (lead & 0x80) === 0
-      ? 1
-      : (lead & 0xe0) === 0xc0
-        ? 2
-        : (lead & 0xf0) === 0xe0
-          ? 3
-          : (lead & 0xf8) === 0xf0
-            ? 4
-            : 1;
+  const expected = expectedUtf8SequenceLength(lead);
 
   if (length - index < expected) {
     return buffer.subarray(0, index);
