@@ -40,7 +40,7 @@ The SW-001–SW-120 dependency graph, point tiers, first-batch candidates, and t
 
 ### Historical GitHub issue-label schema
 
-Every Wave issue body ends with a `# 🏷 Labels` section using list items. The issue itself should receive the equivalent repository labels where they exist.
+The original SW-001–SW-120 issue bodies used a `# 🏷 Labels` section and the semantic labels below. This schema is retained for historical audit only. For the current 125-issue Wave, follow `next-wave-issue-standard.md`: every selected issue is allocated 200 points, and the `Stellar Wave` and points labels are applied only during authorized activation.
 
 Required semantic labels:
 
@@ -54,7 +54,7 @@ Required semantic labels:
 
 Optional labels include `good first issue`, `help wanted`, `security-sensitive`, `stellar`, `dependencies`, `supply-chain`, `release`, `blocked`, and `protected-surface`.
 
-## Dependency graph
+## Historical dependency graph (SW-001–SW-120)
 
 Issue IDs below are the contributor-backlog IDs that will be used in GitHub titles.
 
@@ -213,7 +213,7 @@ These are designed to be independently assignable from current `main`.
 - **SW-119** Cross-platform critical-path regression suite — depends SW-064, SW-075, SW-093, SW-118
 - **SW-120** Wave backlog conformance/final conflict audit — depends all created issue metadata; maintainer-owned
 
-## Conflict policy
+## Historical conflict policy
 
 The dependency graph intentionally sequences high-conflict files:
 
@@ -226,7 +226,7 @@ The dependency graph intentionally sequences high-conflict files:
 
 Parallel issues should primarily own separate test files/docs/template-local files. If two assigned issues need the same production core file, the later dependency should wait unless maintainers explicitly approve parallelization.
 
-## First contributor batch candidates
+## Historical first contributor batch candidates (SW-001–SW-020)
 
 The intended first batch is 16 dependency-free, low-conflict issues:
 
