@@ -672,16 +672,12 @@ function isCanonicalArtifactLocation(
 }
 
 function sameFileIdentity(left: Stats, right: Stats): boolean {
-  // Windows Node versions may omit one side of the device/inode pair.
-  // The post-open path and metadata checks remain the fallback identity guard.
-  if (
-    process.platform === 'win32' &&
-    (left.dev === 0 || left.ino === 0 || right.dev === 0 || right.ino === 0)
-  ) {
-    return true;
-  }
+  const sameDevice =
+    left.dev === 0 || right.dev === 0 || left.dev === right.dev;
+  const sameInode =
+    left.ino === 0 || right.ino === 0 || left.ino === right.ino;
 
-  return left.dev === right.dev && left.ino === right.ino;
+  return sameDevice && sameInode;
 }
 
 function sameFileMetadata(left: Stats, right: Stats): boolean {
