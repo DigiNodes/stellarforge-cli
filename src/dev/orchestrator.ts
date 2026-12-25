@@ -473,7 +473,7 @@ function createPrefixedLineWriter(
       return;
     }
 
-    const redactedLine = redactLine(redactEnvironmentValues(line));
+    const redactedLine = redactEnvironmentValues(redactLine(line));
     if (redactedLine.length === 0) {
       return;
     }
