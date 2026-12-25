@@ -1,6 +1,7 @@
 import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as spawnModule from '../src/process/spawn.js';
 import { createDeployCommand } from '../src/commands/deploy.js';
 import {
   GENERATED_WASM_ARTIFACT_PATH,
@@ -30,7 +31,7 @@ import {
 const { spawnMock } = vi.hoisted(() => ({ spawnMock: vi.fn() }));
 
 vi.mock('../src/process/spawn.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/process/spawn.js')>()),
+  ...(await importOriginal<typeof spawnModule>()),
   spawnExternalCommand: spawnMock,
 }));
 
