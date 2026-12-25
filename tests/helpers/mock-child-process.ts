@@ -11,9 +11,8 @@ import type { ManagedChildProcess } from '../../src/dev/orchestrator.js';
 export class MockChildProcess implements ManagedChildProcess {
   readonly stdout = new PassThrough();
   readonly stderr = new PassThrough();
-  #exitListener:
-    ((code: number | null, signal: NodeJS.Signals | null) => void) | undefined;
-  #errorListener: ((error: Error) => void) | undefined;
+  #exitListeners: ((code: number | null, signal: NodeJS.Signals | null) => void)[] = [];
+  #errorListeners: ((error: Error) => void)[] = [];
 
   once(event: 'error', listener: (error: Error) => void): this;
   once(
@@ -27,12 +26,9 @@ export class MockChildProcess implements ManagedChildProcess {
       | ((code: number | null, signal: NodeJS.Signals | null) => void),
   ): this {
     if (event === 'exit') {
-      this.#exitListener = listener as (
-        code: number | null,
-        signal: NodeJS.Signals | null,
-      ) => void;
+      this.#exitListeners.push(listener as ((code: number | null, signal: NodeJS.Signals | null) => void));
     } else {
-      this.#errorListener = listener as (error: Error) => void;
+      this.#errorListeners.push(listener as (error: Error) => void);
     }
 
     return this;
@@ -46,10 +42,10 @@ export class MockChildProcess implements ManagedChildProcess {
     // End both stdio streams so the supervisor observes the full lifecycle.
     this.stdout.end();
     this.stderr.end();
-    this.#exitListener?.(code, signal);
+    for (const listener of this.#exitListeners.splice(0)) listener(code, signal);
   }
 
   fail(error: Error): void {
-    this.#errorListener?.(error);
+    for (const listener of this.#errorListeners.splice(0)) listener(error);
   }
 }
