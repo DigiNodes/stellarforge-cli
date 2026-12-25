@@ -261,6 +261,11 @@ function hashBuildInputFile(
     ) {
       throw buildInputsChangedError();
     }
+    assertPathStillNamesOpenedFile(
+      file.path,
+      openedStat,
+      buildInputsChangedError(),
+    );
 
     const bytes = Buffer.alloc(file.stat.size);
     let offset = 0;
@@ -282,6 +287,11 @@ function hashBuildInputFile(
     if (!sameOpenedFile(openedStat, afterReadStat)) {
       throw buildInputsChangedError();
     }
+    assertPathStillNamesOpenedFile(
+      file.path,
+      openedStat,
+      buildInputsChangedError(),
+    );
 
     budget.remainingBytes -= file.stat.size;
     return createHash('sha256').update(bytes).digest('hex');
@@ -389,6 +399,11 @@ function readFreshnessRecord(
     ) {
       throw invalidFreshnessMetadataError();
     }
+    assertPathStillNamesOpenedFile(
+      sidecarPath,
+      openedStat,
+      invalidFreshnessMetadataError(),
+    );
 
     const bytes = Buffer.alloc(openedStat.size);
     let offset = 0;
@@ -410,6 +425,11 @@ function readFreshnessRecord(
     if (!sameOpenedFile(openedStat, afterReadStat)) {
       throw invalidFreshnessMetadataError();
     }
+    assertPathStillNamesOpenedFile(
+      sidecarPath,
+      openedStat,
+      invalidFreshnessMetadataError(),
+    );
 
     let parsed: unknown;
     try {
@@ -695,6 +715,23 @@ function sameOpenedFile(left: Stats, right: Stats): boolean {
     sameFileIdentity(left, right) &&
     sameFileMetadata(left, right)
   );
+}
+
+function assertPathStillNamesOpenedFile(
+  filePath: string,
+  openedStat: Stats,
+  failure: ValidationCliError,
+): void {
+  try {
+    if (!sameOpenedFile(openedStat, lstatSync(filePath))) {
+      throw failure;
+    }
+  } catch (error) {
+    if (error === failure) {
+      throw error;
+    }
+    throw failure;
+  }
 }
 
 function changedArtifactError(): ValidationCliError {
