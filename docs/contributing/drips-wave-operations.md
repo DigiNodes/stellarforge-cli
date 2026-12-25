@@ -45,9 +45,9 @@ At the time of that historical inventory, the repository budget was reported as 
    - complexity matches the work;
    - protected surfaces and security impact are declared;
    - there is no conflicting active issue or pull request.
-4. Add issues through the Drips Maintainer Dashboard so complexity is set deliberately.
-5. Do not activate an issue solely because it exists in the SW backlog.
-6. Confirm Drips applied the exact Wave label and that the issue appears in the program issue list.
+5. Add issues through the Drips Maintainer Dashboard so complexity is set deliberately.
+6. Do not activate an issue solely because it exists in the SW backlog.
+7. Confirm Drips applied the exact Wave label and that the issue appears in the program issue list.
 
 ## Application and assignment
 
