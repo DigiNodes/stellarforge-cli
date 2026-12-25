@@ -41,53 +41,59 @@ function canCreateFileSymlinks(): boolean {
 const fileSymlinksSupported = canCreateFileSymlinks();
 
 describe('deployment contract-source traversal bounds', () => {
-  it('fails safely when contract directories exceed the documented depth limit', () =>
-    withTempDirectory((root) => {
-      prepareWorkspace(root);
-      const nested = join(
-        root,
-        'contracts',
-        ...Array.from(
-          { length: MAX_CONTRACT_SOURCE_DEPTH + 1 },
-          (_, index) => `d${index}`,
-        ),
-      );
-      mkdirSync(nested, { recursive: true });
+  it(
+    'fails safely when contract directories exceed the documented depth limit',
+    () =>
+      withTempDirectory((root) => {
+        prepareWorkspace(root);
+        const nested = join(
+          root,
+          'contracts',
+          ...Array.from(
+            { length: MAX_CONTRACT_SOURCE_DEPTH + 1 },
+            (_, index) => `d${index}`,
+          ),
+        );
+        mkdirSync(nested, { recursive: true });
 
-      let caught: unknown;
-      try {
-        validateGeneratedWasmArtifact(root);
-      } catch (error) {
-        caught = error;
-      }
+        let caught: unknown;
+        try {
+          validateGeneratedWasmArtifact(root);
+        } catch (error) {
+          caught = error;
+        }
 
-      expect(caught).toBeInstanceOf(ValidationCliError);
-      expect((caught as Error).message).toContain(
-        `nested more than ${MAX_CONTRACT_SOURCE_DEPTH} levels deep`,
-      );
-      expect((caught as Error).message).not.toContain(root);
+        expect(caught).toBeInstanceOf(ValidationCliError);
+        expect((caught as Error).message).toContain(
+          `nested more than ${MAX_CONTRACT_SOURCE_DEPTH} levels deep`,
+        );
+        expect((caught as Error).message).not.toContain(root);
 
-      const preflight = runDeploymentPreflight({
-        cwd: root,
-        network: 'testnet',
-        source: 'deployer',
-      });
-      expect(preflight.passed).toBe(false);
-    }));
+        const preflight = runDeploymentPreflight({
+          cwd: root,
+          network: 'testnet',
+          source: 'deployer',
+        });
+        expect(preflight.passed).toBe(false);
+      }),
+  );
 
-  it('fails safely when contract source entries exceed the documented limit', () =>
-    withTempDirectory((root) => {
-      prepareWorkspace(root);
-      const contracts = join(root, 'contracts');
-      mkdirSync(contracts);
-      for (let index = 0; index < MAX_CONTRACT_SOURCE_ENTRIES + 1; index += 1) {
-        writeFileSync(join(contracts, `source-${index}.rs`), '');
-      }
+  it(
+    'fails safely when contract source entries exceed the documented limit',
+    () =>
+      withTempDirectory((root) => {
+        prepareWorkspace(root);
+        const contracts = join(root, 'contracts');
+        mkdirSync(contracts);
+        for (let index = 0; index < MAX_CONTRACT_SOURCE_ENTRIES + 1; index += 1) {
+          writeFileSync(join(contracts, `source-${index}.rs`), '');
+        }
 
-      expect(() => validateGeneratedWasmArtifact(root)).toThrow(
-        `exceeded the safe limit of ${MAX_CONTRACT_SOURCE_ENTRIES} entries`,
-      );
-    }));
+        expect(() => validateGeneratedWasmArtifact(root)).toThrow(
+          `exceeded the safe limit of ${MAX_CONTRACT_SOURCE_ENTRIES} entries`,
+        );
+      }),
+  );
 
   it.skipIf(
     process.platform === 'win32' ||
