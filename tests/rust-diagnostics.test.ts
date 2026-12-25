@@ -166,9 +166,7 @@ describe('Cargo diagnostic', () => {
     },
   );
 
-  it(
-    'provides guidance when rustc fails and Cargo passes',
-    () => {
+  it('provides guidance when rustc fails and Cargo passes', () => {
       const rustExecute: RunCommand = () =>
         result(null, '', '', new Error('spawn rustc ENOENT'));
       const cargoExecute: RunCommand = () =>
@@ -185,9 +183,7 @@ describe('Cargo diagnostic', () => {
     },
   );
 
-  it(
-    'provides guidance when Cargo fails and rustc passes',
-    () => {
+  it('provides guidance when Cargo fails and rustc passes', () => {
       const rustExecute: RunCommand = () =>
         result(0, 'rustc 1.84.0 (9fc6b4312 2025-01-07)\n');
       const cargoExecute: RunCommand = () =>
