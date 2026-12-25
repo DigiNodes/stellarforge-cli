@@ -9,7 +9,10 @@ const hoisted = vi.hoisted(() => {
   return { state, spawn };
 });
 
-vi.mock('node:child_process', () => ({ spawn: hoisted.spawn }));
+vi.mock('../src/process/spawn.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/process/spawn.js')>()),
+  spawnExternalCommand: hoisted.spawn,
+}));
 
 const deploySpec: DevProcessSpec = {
   label: 'stellar:deploy',
