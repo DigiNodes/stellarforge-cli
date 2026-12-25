@@ -209,7 +209,11 @@ function trimIncompleteUtf8Buffer(buffer: Buffer): Buffer {
 
   let index = length - 1;
   let continuation = 0;
-  while (index >= 0 && (buffer[index]! & 0xc0) === 0x80 && continuation < 3) {
+  while (
+    index >= 0 &&
+    (buffer[index]! & 0xc0) === 0x80 &&
+    continuation < 3
+  ) {
     index -= 1;
     continuation += 1;
   }
