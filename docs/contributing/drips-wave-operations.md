@@ -38,7 +38,7 @@ At the time of that historical inventory, the repository budget was reported as 
 1. Confirm the repository remains approved and synchronized in Drips.
 2. Confirm the active Wave dates, repository budget, organization budget, and any program-specific rules.
 3. Confirm the selected batch contains exactly 125 contributor-ready issues at 200 points each (25,000 planned points total), and that the live Drips budget supports it.
-3. Revalidate every candidate issue before activation:
+4. Revalidate every candidate issue before activation:
    - scope is implementable during the Wave;
    - acceptance criteria are objectively reviewable;
    - dependencies are closed or intentionally sequenced;
