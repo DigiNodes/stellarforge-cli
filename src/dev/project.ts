@@ -7,6 +7,7 @@ import {
   readManifestSnapshot,
 } from '../manifest-snapshot.js';
 import { GENERATED_MARKER_FILENAME } from '../generator/template-generation.js';
+import { assertNoDuplicatePackageJsonKeys } from './package-json-duplicate-keys.js';
 import { createNpmInvocation } from '../process/npm.js';
 
 export const MAX_PROJECT_ROOT_SEARCH_DEPTH = 8;
@@ -40,6 +41,21 @@ const PROJECT_BOUNDARY_FILENAMES = ['.git', GENERATED_MARKER_FILENAME] as const;
  * it must reach the manifest policy and be rejected, not silently treated as
  * a missing project manifest.
  */
+function hasDirectoryEntry(path: string): boolean {
+  try {
+    lstatSync(path);
+    return true;
+  } catch (error) {
+    if (isAbsentEntryError(error)) {
+      return false;
+    }
+
+    throw new ValidationCliError('Project directory entry could not be inspected.', {
+      cause: error,
+    });
+  }
+}
+
 function containsAny(directory: string, filenames: readonly string[]): boolean {
   return filenames.some((filename) =>
     hasDirectoryEntry(join(directory, filename)),
