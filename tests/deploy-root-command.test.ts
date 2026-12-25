@@ -98,39 +98,39 @@ describe('production root deploy command output validation', () => {
     ],
   ])('rejects %s even on a zero exit', async (_label, stdout) =>
     withTempDirectory(async (root) => {
-        prepareWorkspace(root);
-        mockDeployChild(0, stdout);
+      prepareWorkspace(root);
+      mockDeployChild(0, stdout);
 
-        const result = await runProductionDeploy(root);
+      const result = await runProductionDeploy(root);
 
-        expect(result.exitCode).not.toBe(0);
-      }),
+      expect(result.exitCode).not.toBe(0);
+    }),
   );
 
   it('rejects bounded truncated output instead of accepting a partial ID', () =>
     withTempDirectory(async (root) => {
+      prepareWorkspace(root);
+      mockDeployChild(0, [
+        `${'noise '.repeat(
+          Math.ceil(MAX_DEPLOY_OUTPUT_STREAM_BYTES / 6) + 1,
+        )}${DEPLOY_CONTRACT_ID}\n`,
+      ]);
+
+      const result = await runProductionDeploy(root);
+
+      expect(result.exitCode).not.toBe(0);
+    }));
+
+  it(
+    'rejects a valid-looking contract ID when the subprocess exit code is non-zero',
+    () =>
+      withTempDirectory(async (root) => {
         prepareWorkspace(root);
-        mockDeployChild(0, [
-          `${'noise '.repeat(
-            Math.ceil(MAX_DEPLOY_OUTPUT_STREAM_BYTES / 6) + 1,
-          )}${DEPLOY_CONTRACT_ID}\n`,
-        ]);
+        mockDeployChild(1, [`${DEPLOY_CONTRACT_ID}\n`]);
 
         const result = await runProductionDeploy(root);
 
         expect(result.exitCode).not.toBe(0);
-      }));
-
-    it(
-      'rejects a valid-looking contract ID when the subprocess exit code is non-zero',
-      () =>
-        withTempDirectory(async (root) => {
-          prepareWorkspace(root);
-          mockDeployChild(1, [`${DEPLOY_CONTRACT_ID}\n`]);
-
-          const result = await runProductionDeploy(root);
-
-          expect(result.exitCode).not.toBe(0);
       }),
   );
 });
