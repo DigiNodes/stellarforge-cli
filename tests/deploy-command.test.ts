@@ -12,13 +12,17 @@ import { createCapturedTerminalOutput } from './helpers/index.js';
 const VALID_CONTRACT_ID =
   'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4';
 
+type ExitListener = (
+  code: number | null,
+  signal: NodeJS.Signals | null,
+) => void;
+
 class DeployChild implements ManagedChildProcess {
   readonly pid?: number;
   readonly stdout = new PassThrough();
   readonly stderr = new PassThrough();
   readonly killedSignals: NodeJS.Signals[] = [];
-  #exitListener:
-    ((code: number | null, signal: NodeJS.Signals | null) => void) | undefined;
+  #exitListeners: ExitListener[] = [];
 
   constructor(pid?: number) {
     if (pid !== undefined) {
@@ -38,10 +42,7 @@ class DeployChild implements ManagedChildProcess {
       | ((code: number | null, signal: NodeJS.Signals | null) => void),
   ): this {
     if (event === 'exit') {
-      this.#exitListener = listener as (
-        code: number | null,
-        signal: NodeJS.Signals | null,
-      ) => void;
+      this.#exitListeners.push(listener as ExitListener);
     }
     return this;
   }
@@ -55,7 +56,7 @@ class DeployChild implements ManagedChildProcess {
     // End both stdio streams so the supervisor observes the full lifecycle.
     this.stdout.end();
     this.stderr.end();
-    this.#exitListener?.(code, null);
+    for (const listener of this.#exitListeners.splice(0)) listener(code, null);
   }
 }
 
