@@ -74,7 +74,7 @@ describe('diagnostic process output bounds', () => {
     () => {
       const result = runCommand(process.execPath, [
         '-e',
-        "process.stdout.write(JSON.stringify([process.env.LANG, process.env.LC_ALL, process.env.LANGUAGE]))",
+        'process.stdout.write(JSON.stringify([process.env.LANG, process.env.LC_ALL, process.env.LANGUAGE]))',
       ]);
 
       expect(result.status).toBe(0);
