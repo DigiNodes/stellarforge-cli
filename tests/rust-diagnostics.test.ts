@@ -240,6 +240,3 @@ describe('Cargo diagnostic', () => {
     expect(diagnostic.message).toContain('1.85.0');
   });
 });
-
-});
-
