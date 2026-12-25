@@ -1,6 +1,12 @@
 import { PassThrough } from 'node:stream';
 import type { ManagedChildProcess } from '../../src/dev/orchestrator.js';
 
+type ExitListener = (
+  code: number | null,
+  signal: NodeJS.Signals | null,
+) => void;
+type ErrorListener = (error: Error) => void;
+
 /**
  * Deterministic in-memory stand-in for a spawned child process.
  *
@@ -8,12 +14,6 @@ import type { ManagedChildProcess } from '../../src/dev/orchestrator.js';
  * {@link fail} instead of starting a real executable, so deploy and test
  * workflows can be exercised without a Stellar network, identity, or secret.
  */
-type ExitListener = (
-  code: number | null,
-  signal: NodeJS.Signals | null,
-) => void;
-type ErrorListener = (error: Error) => void;
-
 export class MockChildProcess implements ManagedChildProcess {
   readonly stdout = new PassThrough();
   readonly stderr = new PassThrough();
