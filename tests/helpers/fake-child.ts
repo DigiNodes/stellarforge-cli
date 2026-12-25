@@ -6,8 +6,9 @@ export class FakeChildProcess implements ManagedChildProcess {
   readonly stdout = new PassThrough();
   readonly stderr = new PassThrough();
   readonly killedSignals: NodeJS.Signals[] = [];
-  #errorListeners: ((error: Error) => void)[] = [];
-  #exitListeners: ((code: number | null, signal: NodeJS.Signals | null) => void)[] = [];
+  #errorListener: ((error: Error) => void) | undefined;
+  #exitListener:
+    ((code: number | null, signal: NodeJS.Signals | null) => void) | undefined;
 
   once(event: 'error', listener: (error: Error) => void): this;
   once(
@@ -21,9 +22,12 @@ export class FakeChildProcess implements ManagedChildProcess {
       | ((code: number | null, signal: NodeJS.Signals | null) => void),
   ): this {
     if (event === 'error') {
-      this.#errorListeners.push(listener as (error: Error) => void);
+      this.#errorListener = listener as (error: Error) => void;
     } else {
-      this.#exitListeners.push(listener as ((code: number | null, signal: NodeJS.Signals | null) => void));
+      this.#exitListener = listener as (
+        code: number | null,
+        signal: NodeJS.Signals | null,
+      ) => void;
     }
 
     return this;
@@ -51,11 +55,11 @@ export class FakeChildProcess implements ManagedChildProcess {
     this.stdout.end();
     this.stderr.end();
     await new Promise<void>((resolve) => setImmediate(resolve));
-    for (const listener of this.#exitListeners.splice(0)) listener(code, null);
+    this.#exitListener?.(code, null);
   }
 
   async fail(error: Error): Promise<void> {
     await new Promise<void>((resolve) => setImmediate(resolve));
-    for (const listener of this.#errorListeners.splice(0)) listener(error);
+    this.#errorListener?.(error);
   }
 }
