@@ -16,7 +16,9 @@ This runbook defines how StellarForge CLI issues move from the GitHub backlog in
 
 The current StellarForge CLI Wave target is **exactly 125 contributor-ready issues**, each allocated **200 Drips points**, for a planned total of **25,000 points**. This is a planning target, not proof that the current Drips repository and organization allocations are available or that any issue is active.
 
-The 120-issue table below is a historical inventory from an earlier plan (36 × 100, 61 × 150, and 23 × 200 = 17,350 points). It is not the current batch, point schedule, or contributor-ready count. The SW-221–SW-322 candidate set was also prepared under an earlier 100-issue target; it is candidate inventory only and is not automatically counted toward 125. Each candidate must be re-audited and explicitly selected under the current issue standard.
+The 120-issue table below is a historical inventory from an earlier plan (36 × 100, 61 × 150, and 23 × 200 = 17,350 points). It is not the current batch, point schedule, or contributor-ready count.
+
+**Backlog audit snapshot (2026-12-25):** GitHub contains 421 regular `SW-###` issue records from SW-001 through SW-422, with SW-277 intentionally unassigned; all 421 are closed. The 12 `MAINT-SW-###` records are separate maintainer-owned work; eight remain open and none count toward the contributor target. The earlier SW-221–SW-322 (101 issues) and SW-323–SW-422 (100 issues) batches are closed historical inventory and contribute zero issues to the new target. The next planned issue range is **SW-423–SW-547**.
 
 Before activation, verify the live repository and organization budgets in Drips and confirm the 25,000-point allocation is supported. If not, pause and resolve the discrepancy—do not silently change issue point values or activate a partial batch.
 
