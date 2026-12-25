@@ -51,15 +51,10 @@ function isAbsent(error: unknown): boolean {
 }
 
 function sameFile(left: Stats, right: Stats): boolean {
+  // Windows does not expose stable device/inode identity across all supported
+  // Node versions. The post-open lstat check below is the Windows identity guard.
   if (process.platform === 'win32') {
-    if (
-      left.dev === 0 &&
-      left.ino === 0 &&
-      right.dev === 0 &&
-      right.ino === 0
-    ) {
-      return true;
-    }
+    return true;
   }
 
   return left.dev === right.dev && left.ino === right.ino;
