@@ -59,8 +59,10 @@ afterEach(() => {
 });
 
 describe('production root deploy command output validation', () => {
-  it('accepts the documented Testnet deployment result through the real root command', () =>
-    withTempDirectory(async (root) => {
+  it(
+    'accepts the documented Testnet deployment result through the real root command',
+    () =>
+      withTempDirectory(async (root) => {
       prepareWorkspace(root);
       mockDeployChild(0, [`${DEPLOY_CONTRACT_ID}\n`]);
 
@@ -68,10 +70,13 @@ describe('production root deploy command output validation', () => {
 
       expect(result.exitCode).toBe(0);
       expect(spawnMock).toHaveBeenCalledTimes(1);
-    }));
+        }),
+  );
 
-  it('accepts warnings and noisy output that still contain one valid contract ID', () =>
-    withTempDirectory(async (root) => {
+  it(
+    'accepts warnings and noisy output that still contain one valid contract ID',
+    () =>
+      withTempDirectory(async (root) => {
       prepareWorkspace(root);
       mockDeployChild(0, [
         'warning: simulate output includes install logs\n',
@@ -81,7 +86,8 @@ describe('production root deploy command output validation', () => {
       const result = await runProductionDeploy(root);
 
       expect(result.exitCode).toBe(0);
-    }));
+        }),
+  );
 
   it.each([
     ['missing ID', ['Deployment completed without an identifier\n']],
@@ -115,13 +121,16 @@ describe('production root deploy command output validation', () => {
       expect(result.exitCode).not.toBe(0);
     }));
 
-  it('rejects a valid-looking contract ID when the subprocess exit code is non-zero', () =>
-    withTempDirectory(async (root) => {
+  it(
+    'rejects a valid-looking contract ID when the subprocess exit code is non-zero',
+    () =>
+      withTempDirectory(async (root) => {
       prepareWorkspace(root);
       mockDeployChild(1, [`${DEPLOY_CONTRACT_ID}\n`]);
 
       const result = await runProductionDeploy(root);
 
       expect(result.exitCode).not.toBe(0);
-    }));
+        }),
+  );
 });
