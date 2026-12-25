@@ -55,8 +55,7 @@ class FakeChildProcess implements ManagedChildProcess {
   readonly stdout = new PassThrough();
   readonly stderr = new PassThrough();
   readonly kills: NodeJS.Signals[] = [];
-  #exitListener:
-    ((code: number | null, signal: NodeJS.Signals | null) => void) | undefined;
+  #exitListeners: ((code: number | null, signal: NodeJS.Signals | null) => void)[] = [];
 
   once(event: 'error', listener: (error: Error) => void): this;
   once(
@@ -70,10 +69,7 @@ class FakeChildProcess implements ManagedChildProcess {
       | ((code: number | null, signal: NodeJS.Signals | null) => void),
   ): this {
     if (event === 'exit') {
-      this.#exitListener = listener as (
-        code: number | null,
-        signal: NodeJS.Signals | null,
-      ) => void;
+      this.#exitListeners.push(listener as ((code: number | null, signal: NodeJS.Signals | null) => void));
     }
     return this;
   }
@@ -89,7 +85,7 @@ class FakeChildProcess implements ManagedChildProcess {
     // End both stdio streams so the supervisor observes the full lifecycle.
     this.stdout.end();
     this.stderr.end();
-    this.#exitListener?.(code, null);
+    for (const listener of this.#exitListeners.splice(0)) listener(code, null);
   }
 }
 
