@@ -2,6 +2,29 @@
 
 Thank you for contributing to StellarForge CLI. The project is being built as production-grade open-source infrastructure, so contribution quality, security, reviewability, and clear scope matter more than raw PR volume.
 
+## Shared Policy and CLI-Specific Requirements
+
+All contributions must follow the [StellarForge CI/CD and Contributor Standards](https://github.com/DigiNodes/StellarForge/blob/main/docs/policies/ci-cd-contributor-standards.md), the project-wide baseline for pull-request quality, automated validation, workflow security, review, and release controls.
+
+This repository's contributor documents define how that baseline is implemented for StellarForge CLI. They remain authoritative for CLI-specific commands, checks, supported runtimes and platforms, protected paths, security boundaries, branch rules, Changesets, and release procedures. Where a local requirement is stricter or more specific, follow the local requirement.
+
+Read the relevant guidance for your change:
+
+- [Branch strategy](docs/contributing/branch-strategy.md)
+- [Coding standards](docs/contributing/coding-standards.md)
+- [Commit conventions](docs/contributing/commit-conventions.md)
+- [Pull request process](docs/contributing/pull-request-process.md)
+- [Static quality checks](docs/contributing/static-quality.md)
+- [Testing guidelines](docs/contributing/testing.md)
+- [Dependency policy](docs/contributing/dependency-policy.md)
+- [Security engineering guidelines](docs/contributing/security-guidelines.md)
+- [Code ownership and sensitive review boundaries](docs/contributing/ownership.md)
+- [Main branch repository ruleset](docs/contributing/repository-ruleset.md)
+- [Changesets contributor workflow](docs/contributing/changesets.md)
+- [Release process](docs/contributing/release-process.md)
+
+The CLI remains in **pre-v1 stabilization**. These standards protect the implemented MVP surface; they do not announce a stable v1.0 release or authorize post-v1 architecture.
+
 ## Before You Start
 
 1. Read the relevant issue completely.
@@ -83,6 +106,8 @@ Pull requests should:
 - identify release/Changeset impact;
 - update docs where applicable;
 - pass required CI/security checks.
+
+The current merge baseline requires one approving review, Code Owner review for owned paths, approval of the latest push, resolved review threads, and the required `Quality` and `CodeQL` checks. See [the repository ruleset guidance](docs/contributing/repository-ruleset.md). These controls must not be bypassed for convenience, wave deadlines, or to clear a queue.
 
 Maintainers may request changes even when CI passes if the implementation conflicts with architecture, security, maintainability, or project scope.
 
