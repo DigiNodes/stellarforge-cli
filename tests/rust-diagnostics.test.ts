@@ -156,7 +156,9 @@ describe('Cargo diagnostic', () => {
       const diagnostic = createCargoDiagnostic(execute).run();
 
       expect(diagnostic.status).toBe('fail');
-      expect(diagnostic.message).toBe('Cargo returned an unrecognized version.');
+      expect(diagnostic.message).toBe(
+        'Cargo returned an unrecognized version.',
+      );
       expect(diagnostic.remediation).toBe(
         'Verify `cargo --version` works and reinstall Cargo if necessary.',
       );
@@ -165,7 +167,7 @@ describe('Cargo diagnostic', () => {
   );
 
   it(
-    'provides independently actionable guidance when rustc fails and cargo passes',
+    'provides guidance when rustc fails and Cargo passes',
     () => {
       const rustExecute: RunCommand = () =>
         result(null, '', '', new Error('spawn rustc ENOENT'));
@@ -184,7 +186,7 @@ describe('Cargo diagnostic', () => {
   );
 
   it(
-    'provides independently actionable guidance when cargo fails and rustc passes',
+    'provides guidance when Cargo fails and rustc passes',
     () => {
       const rustExecute: RunCommand = () =>
         result(0, 'rustc 1.84.0 (9fc6b4312 2025-01-07)\n');
