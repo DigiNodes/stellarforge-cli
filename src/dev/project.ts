@@ -50,9 +50,10 @@ function hasDirectoryEntry(path: string): boolean {
       return false;
     }
 
-    throw new ValidationCliError('Project directory entry could not be inspected.', {
-      cause: error,
-    });
+    throw new ValidationCliError(
+      'Project directory entry could not be inspected.',
+      { cause: error },
+    );
   }
 }
 
