@@ -63,74 +63,74 @@ describe('production root deploy command output validation', () => {
     'accepts the documented Testnet deployment result through the real root command',
     () =>
       withTempDirectory(async (root) => {
-      prepareWorkspace(root);
-      mockDeployChild(0, [`${DEPLOY_CONTRACT_ID}\n`]);
+        prepareWorkspace(root);
+        mockDeployChild(0, [`${DEPLOY_CONTRACT_ID}\n`]);
 
-      const result = await runProductionDeploy(root);
+        const result = await runProductionDeploy(root);
 
-      expect(result.exitCode).toBe(0);
-      expect(spawnMock).toHaveBeenCalledTimes(1);
-        }),
+        expect(result.exitCode).toBe(0);
+        expect(spawnMock).toHaveBeenCalledTimes(1);
+      }),
   );
 
   it(
     'accepts warnings and noisy output that still contain one valid contract ID',
     () =>
       withTempDirectory(async (root) => {
-      prepareWorkspace(root);
-      mockDeployChild(0, [
-        'warning: simulate output includes install logs\n',
-        `${DEPLOY_CONTRACT_ID}\n`,
-      ]);
+        prepareWorkspace(root);
+        mockDeployChild(0, [
+          'warning: simulate output includes install logs\n',
+          `${DEPLOY_CONTRACT_ID}\n`,
+        ]);
 
-      const result = await runProductionDeploy(root);
+        const result = await runProductionDeploy(root);
 
-      expect(result.exitCode).toBe(0);
-        }),
+        expect(result.exitCode).toBe(0);
+      }),
   );
 
   it.each([
     ['missing ID', ['Deployment completed without an identifier\n']],
     ['malformed ID', ['Contract deployed: CAAAA-bad\n']],
-      [
-        'conflicting IDs',
-        [`${DEPLOY_CONTRACT_ID}\n`, `${SECOND_CONTRACT_ID}\n`],
-      ],
+    [
+      'conflicting IDs',
+      [`${SECOND_CONTRACT_ID}\n`, `${DEPLOY_CONTRACT_ID}\n`],
+    ],
   ])('rejects %s even on a zero exit', async (_label, stdout) =>
     withTempDirectory(async (root) => {
-      prepareWorkspace(root);
-      mockDeployChild(0, stdout);
+        prepareWorkspace(root);
+        mockDeployChild(0, stdout);
 
-      const result = await runProductionDeploy(root);
+        const result = await runProductionDeploy(root);
 
-      expect(result.exitCode).not.toBe(0);
-    }),
+        expect(result.exitCode).not.toBe(0);
+      }),
   );
 
   it('rejects bounded truncated output instead of accepting a partial ID', () =>
     withTempDirectory(async (root) => {
-      prepareWorkspace(root);
-      mockDeployChild(0, [
-        `${'noise '.repeat(
-          Math.ceil(MAX_DEPLOY_OUTPUT_STREAM_BYTES / 6) + 1,
-        )}${DEPLOY_CONTRACT_ID}\n`,
-      ]);
+        prepareWorkspace(root);
+        mockDeployChild(0, [
+          `${'noise '.repeat(
+            Math.ceil(MAX_DEPLOY_OUTPUT_STREAM_BYTES / 6) + 1,
+          )}${DEPLOY_CONTRACT_ID}\n`,
+        ]);
 
-      const result = await runProductionDeploy(root);
+        const result = await runProductionDeploy(root);
 
-      expect(result.exitCode).not.toBe(0);
-    }));
+        expect(result.exitCode).not.toBe(0);
+      }));
 
-  it(
-    'rejects a valid-looking contract ID when the subprocess exit code is non-zero',
-    () =>
-      withTempDirectory(async (root) => {
-      prepareWorkspace(root);
-      mockDeployChild(1, [`${DEPLOY_CONTRACT_ID}\n`]);
+    it(
+      'rejects a valid-looking contract ID when the subprocess exit code is non-zero',
+      () =>
+        withTempDirectory(async (root) => {
+          prepareWorkspace(root);
+          mockDeployChild(1, [`${DEPLOY_CONTRACT_ID}\n`]);
 
-      const result = await runProductionDeploy(root);
+          const result = await runProductionDeploy(root);
 
-      expect(result.exitCode).not.toBe(0);
-        }),
+          expect(result.exitCode).not.toBe(0);
+      }),
   );
 });
