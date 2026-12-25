@@ -291,7 +291,7 @@ function checkPackageJsonParseable(
       true,
       'fail',
       'package.json parseable',
-      'package.json is not valid JSON',
+      context.packageJsonErrorMessage ?? 'package.json is not valid JSON',
       'fix the JSON syntax in package.json, then retry',
     );
   }
@@ -532,8 +532,8 @@ function checkCargoTomlParseable(
     }
     // key/value or dotted key assignment (minimal structural validation)
     if (
-      !/^[A-Za-z0-9_.\"'-]+\s*=/.test(line) &&
-      !/^[A-Za-z0-9_.\"'-]+\s*=/.test(line)
+      !/^[A-Za-z0-9_."'-]+\s*=/.test(line) &&
+      !/^[A-Za-z0-9_."'-]+\s*=/.test(line)
     ) {
       // allow multiline continuation lines that are part of strings/arrays/tables by being permissive
       // but reject lines that clearly are not assignments, headers, or comments.
