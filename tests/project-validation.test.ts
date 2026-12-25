@@ -25,6 +25,7 @@ import {
 } from '../src/validate.js';
 import {
   MAX_PROJECT_MANIFEST_BYTES,
+  readManifestSnapshot,
   type ManifestSnapshotFileSystem,
 } from '../src/manifest-snapshot.js';
 import {
@@ -76,6 +77,19 @@ function createManifestSnapshotFileSystem(
 }
 
 describe('project input validation', () => {
+  it('reads a regular manifest through the host filesystem', () =>
+    withTempDirectory((root) => {
+      const packagePath = join(root, 'package.json');
+      const content = '{"name":"fixture"}';
+      writeFileSync(packagePath, content);
+
+      expect(readManifestSnapshot(packagePath)).toEqual({
+        status: 'readable',
+        content,
+      });
+    }),
+  );
+
   it.each([
     '../escape',
     '..\\escape',
