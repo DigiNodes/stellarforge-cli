@@ -99,7 +99,7 @@ The v1 stabilization contract remains authoritative:
 - prioritize correctness, security, compatibility, documentation, measured performance, and release readiness;
 - do not introduce Mainnet deployment, hosted services, remote registries, plugin systems, AI scaffolding, migration engines, or other post-v1 implementation without an approved ADR;
 - research issues may evaluate post-v1 candidates but must define alternatives, constraints, security implications, maintenance costs, and a decision-ready deliverable;
-- the issue-template label mismatch tracked by maintainer issue #528 must be resolved before relying on issue-template labels for intake or activation;
+- maintainer issue #528 remains open: the current bug template requests missing `type: bug`, and the research template requests missing `type: research`; `type: feature` does exist, and the current research template does not request `workstream: architecture`. The issue's older evidence is therefore partly stale. Refresh and resolve the taxonomy before relying on template labels for intake or activation;
 - do not modify repository settings, branch protection, release credentials, or publication gates from a contributor issue.
 
 ## 7. Batch acceptance gate
