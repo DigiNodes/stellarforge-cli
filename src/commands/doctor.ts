@@ -59,6 +59,8 @@ function sanitizeText(value: string, maxLength: number): string {
     sanitized = sanitized.replace(pattern, '[REDACTED]');
   }
 
+  sanitized = redactSecretLikeText(sanitized);
+
   if (sanitized.length > maxLength) {
     const ellipsis = '...';
     sanitized = `${sanitized.slice(0, Math.max(0, maxLength - ellipsis.length))}${ellipsis}`;

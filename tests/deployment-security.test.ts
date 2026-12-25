@@ -1,7 +1,7 @@
-import type * as childProcess from 'node:child_process';
 import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as spawnModule from '../src/process/spawn.js';
 import { createDeployCommand } from '../src/commands/deploy.js';
 import {
   GENERATED_WASM_ARTIFACT_PATH,
@@ -30,9 +30,9 @@ import {
 
 const { spawnMock } = vi.hoisted(() => ({ spawnMock: vi.fn() }));
 
-vi.mock('node:child_process', async (importOriginal) => ({
-  ...(await importOriginal<typeof childProcess>()),
-  spawn: spawnMock,
+vi.mock('../src/process/spawn.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof spawnModule>()),
+  spawnExternalCommand: spawnMock,
 }));
 
 const STELLAR_BINARY = process.platform === 'win32' ? 'stellar.exe' : 'stellar';

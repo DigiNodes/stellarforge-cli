@@ -56,16 +56,16 @@ describe('release automation policy', () => {
 
   it('pins release actions and separates OIDC from versioning', () => {
     expect(workflow).toContain(
-      'changesets/action/select-mode@ae32849d5ba541f9ae29e40e22a623bc13562f51',
+      'changesets/action/select-mode@8e7ff653316c02f4d48119ea3c54515d9625d65a',
     );
     expect(workflow).toContain(
-      'changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51',
+      'changesets/action/version@8e7ff653316c02f4d48119ea3c54515d9625d65a',
     );
     expect(workflow).toContain(
-      'changesets/action/pack@ae32849d5ba541f9ae29e40e22a623bc13562f51',
+      'changesets/action/pack@8e7ff653316c02f4d48119ea3c54515d9625d65a',
     );
     expect(workflow).toContain(
-      'changesets/action/publish@ae32849d5ba541f9ae29e40e22a623bc13562f51',
+      'changesets/action/publish@8e7ff653316c02f4d48119ea3c54515d9625d65a',
     );
     expect(workflow).toContain('environment: npm-release');
   });

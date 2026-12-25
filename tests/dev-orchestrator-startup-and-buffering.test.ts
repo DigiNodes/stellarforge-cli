@@ -364,7 +364,7 @@ describe('dev supervisor bare CR progress frames (#392)', () => {
     // growing without limit. With chunked emission, we see multiple lines.
     child.stdout.write('y'.repeat(70 * 1024));
     await Promise.resolve();
-    
+
     const output = captured.stdoutText();
     // Output is emitted in chunks, each truncated to 8192 by redaction
     expect(output).toContain('[api] y');
@@ -389,7 +389,7 @@ describe('dev supervisor bare CR progress frames (#392)', () => {
     // across the boundary: first chunk ends mid-label, second chunk completes it.
     const chunk1 = 'x'.repeat(60 * 1024) + '\nlog: processing\napi_to';
     const chunk2 = 'ken=sk_live_ABCDEF0123456789\ndone\n';
-    
+
     child.stdout.write(chunk1);
     child.stdout.write(chunk2);
     await Promise.resolve();

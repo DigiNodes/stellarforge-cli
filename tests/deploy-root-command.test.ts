@@ -1,7 +1,7 @@
-import type * as childProcess from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as spawnModule from '../src/process/spawn.js';
 import { MAX_DEPLOY_OUTPUT_STREAM_BYTES } from '../src/commands/deploy.js';
 import {
   FakeChildProcess,
@@ -12,9 +12,9 @@ import {
 
 const { spawnMock } = vi.hoisted(() => ({ spawnMock: vi.fn() }));
 
-vi.mock('node:child_process', async (importOriginal) => ({
-  ...(await importOriginal<typeof childProcess>()),
-  spawn: spawnMock,
+vi.mock('../src/process/spawn.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof spawnModule>()),
+  spawnExternalCommand: spawnMock,
 }));
 
 const DEPLOY_CONTRACT_ID =
@@ -86,10 +86,7 @@ describe('production root deploy command output validation', () => {
   it.each([
     ['missing ID', ['Deployment completed without an identifier\n']],
     ['malformed ID', ['Contract deployed: CAAAA-bad\n']],
-      [
-        'conflicting IDs',
-        [`${DEPLOY_CONTRACT_ID}\n`, `${SECOND_CONTRACT_ID}\n`],
-      ],
+    ['conflicting IDs', [`${SECOND_CONTRACT_ID}\n`, `${DEPLOY_CONTRACT_ID}\n`]],
   ])('rejects %s even on a zero exit', async (_label, stdout) =>
     withTempDirectory(async (root) => {
       prepareWorkspace(root);

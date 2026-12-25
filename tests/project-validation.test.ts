@@ -25,6 +25,7 @@ import {
 } from '../src/validate.js';
 import {
   MAX_PROJECT_MANIFEST_BYTES,
+  readManifestSnapshot,
   type ManifestSnapshotFileSystem,
 } from '../src/manifest-snapshot.js';
 import {
@@ -76,6 +77,18 @@ function createManifestSnapshotFileSystem(
 }
 
 describe('project input validation', () => {
+  it('reads a regular manifest through the host filesystem', () =>
+    withTempDirectory((root) => {
+      const packagePath = join(root, 'package.json');
+      const content = '{"name":"fixture"}';
+      writeFileSync(packagePath, content);
+
+      expect(readManifestSnapshot(packagePath)).toEqual({
+        status: 'readable',
+        content,
+      });
+    }));
+
   it.each([
     '../escape',
     '..\\escape',
@@ -142,8 +155,12 @@ describe('project input validation', () => {
       MAX_PROJECT_DESTINATION_PATH_LENGTH - projectName.length - 1;
     const root = resolve(sep);
     const rootPrefix = root.endsWith(sep) ? root : `${root}${sep}`;
-    const cwdBelowLimit = `${rootPrefix}${'w'.repeat(parentLength - 1 - rootPrefix.length)}`;
-    const cwdAtLimit = `${rootPrefix}${'w'.repeat(parentLength - rootPrefix.length)}`;
+    const cwdBelowLimit = `${rootPrefix}${'w'.repeat(
+      parentLength - 1 - rootPrefix.length,
+    )}`;
+    const cwdAtLimit = `${rootPrefix}${'w'.repeat(
+      parentLength - rootPrefix.length,
+    )}`;
 
     expect(
       validateProjectInput({ projectName, cwd: cwdBelowLimit }).cwd.length +
@@ -329,7 +346,6 @@ describe('local project validation contract (SW-201)', () => {
         'pass',
         'pass',
         'warn',
-        'pass',
         'pass',
         'pass',
       ]);

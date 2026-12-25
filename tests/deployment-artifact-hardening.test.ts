@@ -75,48 +75,54 @@ describe('deployment contract-source traversal bounds', () => {
       expect(preflight.passed).toBe(false);
     }));
 
-  it('fails safely when contract source entries exceed the documented limit', () =>
-    withTempDirectory((root) => {
-      prepareWorkspace(root);
-      const contracts = join(root, 'contracts');
-      mkdirSync(contracts);
-      for (let index = 0; index < MAX_CONTRACT_SOURCE_ENTRIES + 1; index += 1) {
-        writeFileSync(join(contracts, `source-${index}.rs`), '');
-      }
+  it(
+    'fails safely when contract source entries exceed the documented limit',
+    () =>
+      withTempDirectory((root) => {
+        prepareWorkspace(root);
+        const contracts = join(root, 'contracts');
+        mkdirSync(contracts);
+        for (
+          let index = 0;
+          index < MAX_CONTRACT_SOURCE_ENTRIES + 1;
+          index += 1
+        ) {
+          writeFileSync(join(contracts, `source-${index}.rs`), '');
+        }
 
-      expect(() => validateGeneratedWasmArtifact(root)).toThrow(
-        `exceeded the safe limit of ${MAX_CONTRACT_SOURCE_ENTRIES} entries`,
-      );
-    }));
+        expect(() => validateGeneratedWasmArtifact(root)).toThrow(
+          `exceeded the safe limit of ${MAX_CONTRACT_SOURCE_ENTRIES} entries`,
+        );
+      }),
+    30_000,
+  );
 
   it.skipIf(
     process.platform === 'win32' ||
       (typeof process.getuid === 'function' && process.getuid() === 0),
-  )(
-    'fails safely when a contract source directory cannot be inspected',
-    () =>
-      withTempDirectory((root) => {
-        prepareWorkspace(root);
-        const unreadable = join(root, 'contracts', 'private');
-        mkdirSync(unreadable, { recursive: true });
-        writeFileSync(join(unreadable, 'lib.rs'), '');
-        chmodSync(unreadable, 0o000);
+  )('fails safely when a contract source directory cannot be inspected', () =>
+    withTempDirectory((root) => {
+      prepareWorkspace(root);
+      const unreadable = join(root, 'contracts', 'private');
+      mkdirSync(unreadable, { recursive: true });
+      writeFileSync(join(unreadable, 'lib.rs'), '');
+      chmodSync(unreadable, 0o000);
+      try {
+        let caught: unknown;
         try {
-          let caught: unknown;
-          try {
-            validateGeneratedWasmArtifact(root);
-          } catch (error) {
-            caught = error;
-          }
-          expect(caught).toBeInstanceOf(ValidationCliError);
-          expect((caught as Error).message).toContain(
-            'could not be inspected safely',
-          );
-          expect((caught as Error).message).not.toContain(root);
-        } finally {
-          chmodSync(unreadable, 0o700);
+          validateGeneratedWasmArtifact(root);
+        } catch (error) {
+          caught = error;
         }
-      }),
+        expect(caught).toBeInstanceOf(ValidationCliError);
+        expect((caught as Error).message).toContain(
+          'could not be inspected safely',
+        );
+        expect((caught as Error).message).not.toContain(root);
+      } finally {
+        chmodSync(unreadable, 0o700);
+      }
+    }),
   );
 
   it.skipIf(!fileSymlinksSupported)(

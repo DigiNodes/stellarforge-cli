@@ -11,7 +11,7 @@ import {
 describe('diagnostic process output bounds', () => {
   it('keeps executable and argv separate for paths and arguments with spaces', () => {
     const script =
-      "process.stdout.write(JSON.stringify(process.argv.slice(1)))";
+      'process.stdout.write(JSON.stringify(process.argv.slice(1)))';
     const result = runCommand(process.execPath, [
       '-e',
       script,
@@ -69,7 +69,7 @@ describe('diagnostic process output bounds', () => {
   it('uses deterministic locale values in external command environments', () => {
     const result = runCommand(process.execPath, [
       '-e',
-      "process.stdout.write(JSON.stringify([process.env.LANG, process.env.LC_ALL, process.env.LANGUAGE]))",
+      'process.stdout.write(JSON.stringify([process.env.LANG, process.env.LC_ALL, process.env.LANGUAGE]))',
     ]);
 
     expect(result.status).toBe(0);
@@ -108,11 +108,11 @@ describe('diagnostic process output bounds', () => {
 
   it('enforces the runner timeout while the child is still producing output', () => {
     const script = `
-      setInterval(() => {
-        process.stdout.write('x'.repeat(1024));
-        process.stderr.write('y'.repeat(1024));
-      }, 5);
-    `;
+        setInterval(() => {
+          process.stdout.write('x'.repeat(1024));
+          process.stderr.write('y'.repeat(1024));
+        }, 5);
+      `;
     const result = runCommand(process.execPath, ['-e', script], 150);
 
     expect(classifyCommandResult(result)).toBe('timed-out');

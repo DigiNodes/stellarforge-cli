@@ -10,6 +10,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -110,8 +111,8 @@ try {
   const contractRoot = join(root, 'smoke-contract');
   assert.equal(existsSync(join(contractRoot, 'Cargo.toml')), true);
 
-  // Deployment preflight requires a built Wasm artifact; the mocked stellar
-  // executable never builds one, so provide a minimal valid fixture.
+  // Deployment preflight requires a Soroban-compatible artifact. The mocked
+  // Stellar executable does not build one, so provide a valid metadata fixture.
   const wasmArtifact = join(
     contractRoot,
     'target',
@@ -120,7 +121,15 @@ try {
     'stellarforge-starter-contract.wasm',
   );
   mkdirSync(dirname(wasmArtifact), { recursive: true });
-  writeFileSync(wasmArtifact, Buffer.from([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0]));
+  writeFileSync(
+    wasmArtifact,
+    Buffer.from(
+      'AGFzbQEAAAAAEA5jb250cmFjdHNwZWN2MAAAExFjb250cmFjdGVudm1ldGF2MAA=',
+      'base64',
+    ),
+  );
+  const artifactTime = new Date(Date.now() + 2_000);
+  utimesSync(wasmArtifact, artifactTime, artifactTime);
 
   writeFileSync(
     join(contractRoot, 'stellarforge.config.json'),

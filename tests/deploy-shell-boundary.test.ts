@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type * as spawnModule from '../src/process/spawn.js';
 import { superviseDevProcesses } from '../src/dev/orchestrator.js';
 import type { DevProcessSpec } from '../src/dev/project.js';
 import { MockChildProcess } from './helpers/mock-child-process.js';
@@ -9,7 +10,10 @@ const hoisted = vi.hoisted(() => {
   return { state, spawn };
 });
 
-vi.mock('node:child_process', () => ({ spawn: hoisted.spawn }));
+vi.mock('../src/process/spawn.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof spawnModule>()),
+  spawnExternalCommand: hoisted.spawn,
+}));
 
 const deploySpec: DevProcessSpec = {
   label: 'stellar:deploy',

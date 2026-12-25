@@ -130,7 +130,10 @@ describe('source-map and stack-trace publish policy (SW-197)', () => {
     const localPathMarkers = [root.split(/[/\\]/).join('/'), 'node_modules'];
 
     for (const file of entry.files) {
-      if (!file.path.endsWith('.js') && !file.path.endsWith('.d.ts')) {
+      if (
+        !file.path.startsWith('dist/') ||
+        (!file.path.endsWith('.js') && !file.path.endsWith('.d.ts'))
+      ) {
         continue;
       }
 

@@ -6,6 +6,7 @@ import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { startApp } from '../src/index.js';
+import { setImmediate } from 'node:timers';
 
 const indexPath = fileURLToPath(new URL('../src/index.js', import.meta.url));
 const projectName = JSON.parse(

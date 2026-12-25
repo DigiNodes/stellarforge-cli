@@ -488,7 +488,7 @@ function createPrefixedLineWriter(
   // assignments spanning the redaction window are still caught.
   const feed = (text: string): void => {
     pending += text;
-    
+
     // Split into lines - everything before the last element is a complete line
     const lines = pending.split(/\r?\n|\r/);
     pending = lines.pop() ?? '';
@@ -503,15 +503,15 @@ function createPrefixedLineWriter(
         emit(lines[i]!);
       }
     }
-    
+
     // Important: if we emitted any complete lines, lookback has been used or
     // cleared. It should NOT carry over to new lines.
 
     // Handle overlong unterminated lines: emit in redaction-safe chunks
     while (pending.length > MAX_BUFFERED_LINE_LENGTH) {
-      let chunkSize = MAX_SAFE_EMIT_LENGTH;
+      const chunkSize = MAX_SAFE_EMIT_LENGTH;
       let toEmit: string;
-      
+
       if (lookback.length > 0) {
         toEmit = lookback + pending.slice(0, chunkSize);
         pending = pending.slice(chunkSize);
@@ -519,9 +519,9 @@ function createPrefixedLineWriter(
         toEmit = pending.slice(0, chunkSize);
         pending = pending.slice(chunkSize);
       }
-      
+
       emit(toEmit);
-      
+
       // Preserve the final portion as lookback for the next forced chunk or
       // eventual line termination.
       lookback = toEmit.slice(-MAX_LABEL_SCAN_WINDOW);
