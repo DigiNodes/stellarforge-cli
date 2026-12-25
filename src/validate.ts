@@ -33,7 +33,8 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { loadProjectConfig } from './config/project.js';
 import { findSupportedDevelopmentScript } from './dev/project.js';
-import { CliError } from './errors/errors.js';
+import { assertNoDuplicatePackageJsonKeys } from './dev/package-json-duplicate-keys.js';
+import { CliError, ValidationCliError } from './errors/errors.js';
 import { boundDiagnosticText } from './diagnostics/bounds.js';
 import type { DiagnosticStatus } from './diagnostics/types.js';
 import {
