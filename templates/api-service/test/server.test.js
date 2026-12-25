@@ -3,7 +3,7 @@ import { Buffer } from 'node:buffer';
 import { EventEmitter, once } from 'node:events';
 import http from 'node:http';
 import { test } from 'node:test';
-import { setImmediate, setTimeout } from 'node:timers';
+import { clearTimeout, setImmediate, setTimeout } from 'node:timers';
 import { getConfig } from '../src/config.js';
 import {
   ALLOWED_CORS_HEADERS,
@@ -1411,11 +1411,17 @@ test('body reader settles on premature close and its bounded deadline', async ()
   });
 
   const stalled = createFakeBodyRequest({ 'content-type': 'application/json' });
-  assert.deepEqual(await readJsonBody(stalled, MAX_REQUEST_BODY_BYTES, 5), {
-    ok: false,
-    status: 408,
-    error: 'request_timeout',
-  });
+  // Keep the isolated fake-request test alive while the production deadline is unref'ed.
+  const keepAlive = setTimeout(() => {}, 10);
+  try {
+    assert.deepEqual(await readJsonBody(stalled, MAX_REQUEST_BODY_BYTES, 5), {
+      ok: false,
+      status: 408,
+      error: 'request_timeout',
+    });
+  } finally {
+    clearTimeout(keepAlive);
+  }
   assert.equal(stalled.resumed, true);
 
   assert.throws(
