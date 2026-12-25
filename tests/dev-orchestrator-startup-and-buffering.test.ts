@@ -137,22 +137,22 @@ describe('dev supervisor startup order (#158)', () => {
   it(
     'spawns a child before registering the next, so a startup failure is deterministic',
     async () => {
-    const started: string[] = [];
-
-    await expect(
-      superviseDevProcesses([spec('database'), spec('api')], {
-        spawnProcess(planned) {
-          started.push(planned.label);
-          if (planned.label === 'api') {
-            throw new Error('spawn refused');
-          }
-          return new FakeChild();
-        },
-        signalSource: new FakeSignalSource(),
-      }),
-    ).rejects.toThrow(/Failed to start development process 'api'/);
-
-    // The failure is reported against the spec that actually failed, and the
+      const started: string[] = [];
+  
+      await expect(
+        superviseDevProcesses([spec('database'), spec('api')], {
+          spawnProcess(planned) {
+            started.push(planned.label);
+            if (planned.label === 'api') {
+              throw new Error('spawn refused');
+            }
+            return new FakeChild();
+          },
+          signalSource: new FakeSignalSource(),
+        }),
+      ).rejects.toThrow(/Failed to start development process 'api'/);
+  
+      // The failure is reported against the spec that actually failed, and the
     // workflow before it was started in order.
     expect(started).toEqual(['database', 'api']);
     },
