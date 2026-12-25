@@ -86,10 +86,10 @@ describe('deployment contract-source traversal bounds', () => {
         const contracts = join(root, 'contracts');
         mkdirSync(contracts);
         for (
-        let index = 0;
-        index < MAX_CONTRACT_SOURCE_ENTRIES + 1;
-        index += 1
-      ) {
+          let index = 0;
+          index < MAX_CONTRACT_SOURCE_ENTRIES + 1;
+          index += 1
+        ) {
           writeFileSync(join(contracts, `source-${index}.rs`), '');
         }
 
