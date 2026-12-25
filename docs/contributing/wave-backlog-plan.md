@@ -1,16 +1,16 @@
 # StellarForge CLI — Stellar Wave Backlog Plan
 
-**Status: historical inventory.** The SW-001–SW-120 catalogue below records the original contributor backlog and is not the next-wave issue quota.
+**Status: historical inventory and dependency graph.** The SW-001–SW-120 catalogue below records the original contributor backlog; it is not the current 125-issue quota.
 
-The next-wave target is **at least 100 genuinely new issues**, using the new issue contract in [next-wave-issue-standard.md](./next-wave-issue-standard.md). Count only newly created next-wave issues (SW-221 onward) that pass the contributor-ready review. Exclude all previous-wave issues (SW-001–SW-220), regardless of whether they are open or closed; exclude all pre-existing non-wave/maintainer issues and pull requests. The target is a creation count, not a requirement to maintain exactly 100 open issues. Do not recycle, duplicate, or relabel previous-wave issues to inflate the count.
+The current Wave planning target is **exactly 125 contributor-ready issues × 200 points each = 25,000 planned points**. The target is governed by [next-wave-issue-standard.md](./next-wave-issue-standard.md) and [drips-wave-operations.md](./drips-wave-operations.md).
 
-The current candidate set contains 101 newly created issues: SW-221–SW-276 and SW-278–SW-322 (SW-277 is intentionally unassigned). They count toward the 100-issue target only after each issue passes the evidence, scope, duplicate, independence, and acceptance-criteria review under the new standard. If fewer than 100 pass that review, failed candidates must be replaced by genuinely new, independently scoped issues before activation. Stellar Wave activation and Drips point allocation remain suspended until explicitly authorized.
+**Backlog audit snapshot (2026-12-25):** 421 regular SW issue records exist through SW-422, with SW-277 intentionally unassigned; all are closed. Eight open MAINT-SW issues are maintainer-only and excluded from the contributor target. The earlier SW-221–SW-322 and SW-323–SW-422 batches are closed historical inventory. The next planned 125-issue range is SW-423–SW-547; verify no new issue has been created in that range before drafting or creating it.
 
-This plan defines the dependency graph and contributor taxonomy before GitHub issue creation. It is designed to maximize parallel contribution while preserving the frozen architecture in `docs/contributing/wave-architecture.md`.
+The SW-001–SW-120 dependency graph, point tiers, first-batch candidates, and taxonomy below are retained as a historical record. They are not the current Wave issue inventory or point schedule. Current issues must be designed from current `main` after the architecture and backlog audit. Stellar Wave activation and Drips point allocation remain suspended until explicitly authorized.
 
-## Taxonomy
+## Historical taxonomy (SW-001–SW-120)
 
-### Points / difficulty
+### Historical points / difficulty tiers
 
 - **100 points — Low:** tightly scoped docs/tests/UX/template-local work; usually one surface and no architecture change.
 - **150 points — Medium:** multi-file implementation or non-trivial tests inside an established boundary.
@@ -40,9 +40,9 @@ This plan defines the dependency graph and contributor taxonomy before GitHub is
 - `WS-DOCS` — public/contributor documentation
 - `WS-PERF` — measured performance/reliability
 
-### Required GitHub issue labels
+### Historical GitHub issue-label schema
 
-Every Wave issue body ends with a `# 🏷 Labels` section using list items. The issue itself should receive the equivalent repository labels where they exist.
+The original SW-001–SW-120 issue bodies used a `# 🏷 Labels` section and the semantic labels below. This schema is retained for historical audit only. For the current 125-issue Wave, follow `next-wave-issue-standard.md`: every selected issue is allocated 200 points, and the `Stellar Wave` and points labels are applied only during authorized activation.
 
 Required semantic labels:
 
@@ -56,7 +56,7 @@ Required semantic labels:
 
 Optional labels include `good first issue`, `help wanted`, `security-sensitive`, `stellar`, `dependencies`, `supply-chain`, `release`, `blocked`, and `protected-surface`.
 
-## Dependency graph
+## Historical dependency graph (SW-001–SW-120)
 
 Issue IDs below are the contributor-backlog IDs that will be used in GitHub titles.
 
@@ -215,7 +215,7 @@ These are designed to be independently assignable from current `main`.
 - **SW-119** Cross-platform critical-path regression suite — depends SW-064, SW-075, SW-093, SW-118
 - **SW-120** Wave backlog conformance/final conflict audit — depends all created issue metadata; maintainer-owned
 
-## Conflict policy
+## Historical conflict policy
 
 The dependency graph intentionally sequences high-conflict files:
 
@@ -228,7 +228,7 @@ The dependency graph intentionally sequences high-conflict files:
 
 Parallel issues should primarily own separate test files/docs/template-local files. If two assigned issues need the same production core file, the later dependency should wait unless maintainers explicitly approve parallelization.
 
-## First contributor batch candidates
+## Historical first contributor batch candidates (SW-001–SW-020)
 
 The intended first batch is 16 dependency-free, low-conflict issues:
 

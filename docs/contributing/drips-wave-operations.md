@@ -12,7 +12,17 @@ This runbook defines how StellarForge CLI issues move from the GitHub backlog in
 - No repository workflow may bulk-add the `Stellar Wave` label.
 - Contributors must not begin substantial Wave work before their Drips application is accepted and GitHub assignment is visible.
 
-The current planning inventory contains SW-001 through SW-120:
+## Current planning target
+
+The current StellarForge CLI Wave target is **exactly 125 contributor-ready issues**, each allocated **200 Drips points**, for a planned total of **25,000 points**. This is a planning target, not proof that the current Drips repository and organization allocations are available or that any issue is active.
+
+The 120-issue table below is a historical inventory from an earlier plan (36 × 100, 61 × 150, and 23 × 200 = 17,350 points). It is not the current batch, point schedule, or contributor-ready count.
+
+**Backlog audit snapshot (2026-12-25):** GitHub contains 421 regular `SW-###` issue records from SW-001 through SW-422, with SW-277 intentionally unassigned; all 421 are closed. The 12 `MAINT-SW-###` records are separate maintainer-owned work; eight remain open and none count toward the contributor target. The earlier SW-221–SW-322 (101 issues) and SW-323–SW-422 (100 issues) batches are closed historical inventory and contribute zero issues to the new target. The next planned issue range is **SW-423–SW-547**.
+
+Before activation, verify the live repository and organization budgets in Drips and confirm the 25,000-point allocation is supported. If not, pause and resolve the discrepancy—do not silently change issue point values or activate a partial batch.
+
+Historical prior-plan inventory (SW-001 through SW-120):
 
 | Complexity | Issues | Points each | Planned points |
 | --- | ---: | ---: | ---: |
@@ -21,22 +31,23 @@ The current planning inventory contains SW-001 through SW-120:
 | High | 23 | 200 | 4,600 |
 | **Total** | **120** |  | **17,350** |
 
-The current repository budget reported in Drips is 25,000 points. That leaves 7,650 points of headroom, but maintainers must re-check both repository and organization usage before activation because unresolved issues can carry over between Waves.
+At the time of that historical inventory, the repository budget was reported as 25,000 points, leaving 7,650 points of headroom. This historical observation is not a current budget confirmation; re-check live repository and organization usage before activation.
 
 ## Before a Wave
 
 1. Confirm the repository remains approved and synchronized in Drips.
 2. Confirm the active Wave dates, repository budget, organization budget, and any program-specific rules.
-3. Revalidate every candidate issue before activation:
+3. Confirm the selected batch contains exactly 125 contributor-ready issues at 200 points each (25,000 planned points total), and that the live Drips budget supports it.
+4. Revalidate every candidate issue before activation:
    - scope is implementable during the Wave;
    - acceptance criteria are objectively reviewable;
    - dependencies are closed or intentionally sequenced;
    - complexity matches the work;
    - protected surfaces and security impact are declared;
    - there is no conflicting active issue or pull request.
-4. Add issues through the Drips Maintainer Dashboard so complexity is set deliberately.
-5. Do not activate an issue solely because it exists in the SW backlog.
-6. Confirm Drips applied the exact Wave label and that the issue appears in the program issue list.
+5. Add issues through the Drips Maintainer Dashboard so complexity is set deliberately.
+6. Do not activate an issue solely because it exists in the SW backlog.
+7. Confirm Drips applied the exact Wave label and that the issue appears in the program issue list.
 
 ## Application and assignment
 

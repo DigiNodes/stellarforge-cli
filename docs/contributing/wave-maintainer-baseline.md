@@ -1,7 +1,9 @@
 # Stellar Wave Maintainer Baseline
 
 **Frozen:** 2026-09-18  
-**Status:** contributor intake baseline
+**Status:** historical contributor intake baseline
+
+**Historical snapshot:** The 120-ID SW-001–SW-120 baseline, original first batch, and 20-issue ready-pool rule below describe the 2026-09-18 handoff only. They are not the current 125-issue Wave target, current ready-pool count, or current GitHub issue state. The 2026-12-25 audit found 421 regular SW issue records through SW-422 (SW-277 intentionally unassigned), all closed; eight open MAINT-SW records are maintainer-only. The current planning target is exactly 125 new issues, SW-423–SW-547, at 200 points each (25,000 planned points); use `next-wave-issue-standard.md` and `drips-wave-operations.md` for current rules and verify the live issue inventory and Drips budget before activation.
 
 This document records the maintainer handoff from MVP implementation to contributor-led stabilization.
 

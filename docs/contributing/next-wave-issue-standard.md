@@ -1,15 +1,17 @@
 # Next-Wave Issue Standard
 
-**Applies to:** the new StellarForge CLI contributor backlog, beginning with SW-221.
+**Applies to:** the current 125-issue StellarForge CLI contributor Wave. The 2026-12-25 inventory audit established the next planned issue range as **SW-423–SW-547**. Recheck the live issue inventory immediately before creation; do not recycle a historical ID or backfill SW-277.
 
-## 1. Counting rule
+## 1. Counting and point-allocation rule
 
-The next wave must contain **at least 100 newly created, contributor-ready GitHub issues**.
+The current Wave target is **exactly 125 distinct, contributor-ready GitHub issues**. Each selected issue carries **exactly 200 Drips points**, for a planned total of **25,000 points**.
 
-Count only new issue records created for this wave and assigned a new SW identifier beginning at SW-221. The target is a creation count, not an open-issue count. The current candidate set contains 101 newly created issues: SW-221–SW-276 and SW-278–SW-322 (SW-277 is intentionally not assigned). These are candidate records, not automatically accepted counts: each must pass the evidence, scope, duplicate, independence, and acceptance-criteria review. If at least 100 pass, the creation target is met; any issue that fails review must be replaced by a genuinely new, independently scoped issue before activation.
+Count only issue records that pass the evidence, scope, duplicate, independence, ownership, dependency, and acceptance-criteria review and are explicitly selected for this Wave. The batch is not ready until all 125 pass. If a candidate fails review, replace it with a genuinely new, independently scoped issue before activation.
+
+The 2026-12-25 audit found 421 existing regular SW issue records, SW-001–SW-422 with SW-277 intentionally unassigned; all 421 are closed. The earlier SW-221–SW-322 (101 issues) and SW-323–SW-422 (100 issues) batches are fully closed and must not be counted or reopened for this Wave. The 12 MAINT-SW records are maintainer-only; eight are open and none count toward the contributor target. The current batch therefore uses 125 new identifiers, SW-423–SW-547, subject to a final duplicate check immediately before creation.
 
 Exclude:
-- every previous-wave issue SW-001–SW-220, whether open, closed, reopened, completed, or not planned;
+- every existing regular SW issue SW-001–SW-422, whether open, closed, reopened, completed, or not planned (SW-277 remains intentionally unassigned);
 - all issues that existed before the new-wave batch and do not carry a new SW identifier;
 - maintainer-only repository administration, release administration, incident response, and private security work;
 - pull requests, discussions, comments, and duplicate/split issues that do not represent independent work.
@@ -79,29 +81,38 @@ A title change, different point value, or different wording does not make duplic
 - New issues begin as `intake: queued` unless the maintainer explicitly places them in the bounded ready pool.
 - A blocked issue must identify the dependency that blocks it.
 - Use the existing type, area, priority, difficulty, and workstream labels where applicable.
+- Every selected issue must be allocated exactly 200 points; the difficulty label describes actual task complexity and is independent of the fixed point value.
 - Do not apply the `Stellar Wave` label or point labels until activation and point allocation are explicitly authorized.
 - Do not assign contributors or imply Drips acceptance from GitHub issue creation alone.
-- Maintainer-only issues do not count toward the 100-issue contributor target.
+- Maintainer-only issues do not count toward the 125-issue contributor target.
 
 ## 6. Architecture and release boundaries
 
 The v1 stabilization contract remains authoritative:
 
+- keep every issue within the active CLI repository's responsibility: command parsing, scaffolding, controlled templates, diagnostics, local dev/test orchestration, Testnet deployment, CLI configuration/output, tests, docs, and CLI release engineering;
+- do not create CLI issues for the planned SDK, workflows, indexer, security, or examples repositories; the governance repository currently marks those repositories as Planned, not Active;
 - preserve the documented v1 command surface and template boundaries;
+- treat changes to protected/core paths in `wave-architecture.md` as maintainer-review work, not ordinary contributor tasks;
+- include the implemented `stellarforge validate` command in the v1 stabilization surface; preserve its documented local-project checks, stable finding contract, and exit behavior, and require maintainer review for any public-contract change;
+- ADR-0004, ADR-0006, and ADR-0018 remain Proposed; proposed decisions are not implementation authorization;
 - prioritize correctness, security, compatibility, documentation, measured performance, and release readiness;
 - do not introduce Mainnet deployment, hosted services, remote registries, plugin systems, AI scaffolding, migration engines, or other post-v1 implementation without an approved ADR;
 - research issues may evaluate post-v1 candidates but must define alternatives, constraints, security implications, maintenance costs, and a decision-ready deliverable;
+- maintainer issue #528's verified template-label gaps are addressed by draft PR #756: bug reports use the existing `bug` label, and research investigations use `type: maintenance` while retaining a distinct `[Research]` title and explicit non-authorization notice. Do not rely on the corrected taxonomy until that PR is merged;
 - do not modify repository settings, branch protection, release credentials, or publication gates from a contributor issue.
 
 ## 7. Batch acceptance gate
 
 The next-wave batch is ready for activation only when:
 
-- at least 100 new contributor-facing issues have unique SW IDs and independent outcomes;
+- exactly 125 contributor-facing issues have unique, non-recycled SW IDs and independent outcomes;
+- every selected issue is allocated exactly 200 points (25,000 points total);
 - every issue passes the evidence and duplicate review;
 - acceptance criteria and verification requirements are reviewable;
 - dependencies and protected-surface conflicts are declared;
 - the contributor-ready pool is sequenced and bounded;
 - maintainer-only tasks are separated from the contributor count;
 - the current CI baseline and required repository controls are trustworthy;
+- the live Drips repository and organization budgets support the 25,000-point allocation;
 - activation and Drips points remain disabled until explicit maintainer authorization.
