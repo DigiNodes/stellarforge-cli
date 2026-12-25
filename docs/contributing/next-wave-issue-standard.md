@@ -1,12 +1,14 @@
 # Next-Wave Issue Standard
 
-**Applies to:** the new StellarForge CLI contributor backlog, beginning with SW-221.
+**Applies to:** the current 125-issue StellarForge CLI contributor Wave. Assign SW identifiers only after the complete GitHub issue inventory audit; do not assume a starting identifier or recycle a historical ID.
 
-## 1. Counting rule
+## 1. Counting and point-allocation rule
 
-The next wave must contain **at least 100 newly created, contributor-ready GitHub issues**.
+The current Wave target is **exactly 125 distinct, contributor-ready GitHub issues**. Each selected issue carries **exactly 200 Drips points**, for a planned total of **25,000 points**.
 
-Count only new issue records created for this wave and assigned a new SW identifier beginning at SW-221. The target is a creation count, not an open-issue count. The current candidate set contains 101 newly created issues: SW-221–SW-276 and SW-278–SW-322 (SW-277 is intentionally not assigned). These are candidate records, not automatically accepted counts: each must pass the evidence, scope, duplicate, independence, and acceptance-criteria review. If at least 100 pass, the creation target is met; any issue that fails review must be replaced by a genuinely new, independently scoped issue before activation.
+Count only issue records that pass the evidence, scope, duplicate, independence, ownership, dependency, and acceptance-criteria review and are explicitly selected for this Wave. The batch is not ready until all 125 pass. If a candidate fails review, replace it with a genuinely new, independently scoped issue before activation.
+
+The SW-221–SW-322 candidate set was prepared under an earlier 100-issue plan. Treat it as candidate inventory only: do not count it automatically. Re-audit each record against current `main`, the complete open/closed issue history, and active pull requests. Select only records that remain unique and fit the current 125-issue scope. Assign any additional SW identifiers only after the audit establishes the next unused sequence.
 
 Exclude:
 - every previous-wave issue SW-001–SW-220, whether open, closed, reopened, completed, or not planned;
@@ -79,9 +81,10 @@ A title change, different point value, or different wording does not make duplic
 - New issues begin as `intake: queued` unless the maintainer explicitly places them in the bounded ready pool.
 - A blocked issue must identify the dependency that blocks it.
 - Use the existing type, area, priority, difficulty, and workstream labels where applicable.
+- Every selected issue must be allocated exactly 200 points; the difficulty label describes actual task complexity and is independent of the fixed point value.
 - Do not apply the `Stellar Wave` label or point labels until activation and point allocation are explicitly authorized.
 - Do not assign contributors or imply Drips acceptance from GitHub issue creation alone.
-- Maintainer-only issues do not count toward the 100-issue contributor target.
+- Maintainer-only issues do not count toward the 125-issue contributor target.
 
 ## 6. Architecture and release boundaries
 
@@ -97,11 +100,13 @@ The v1 stabilization contract remains authoritative:
 
 The next-wave batch is ready for activation only when:
 
-- at least 100 new contributor-facing issues have unique SW IDs and independent outcomes;
+- exactly 125 contributor-facing issues have unique, non-recycled SW IDs and independent outcomes;
+- every selected issue is allocated exactly 200 points (25,000 points total);
 - every issue passes the evidence and duplicate review;
 - acceptance criteria and verification requirements are reviewable;
 - dependencies and protected-surface conflicts are declared;
 - the contributor-ready pool is sequenced and bounded;
 - maintainer-only tasks are separated from the contributor count;
 - the current CI baseline and required repository controls are trustworthy;
+- the live Drips repository and organization budgets support the 25,000-point allocation;
 - activation and Drips points remain disabled until explicit maintainer authorization.
