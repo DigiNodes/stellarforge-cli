@@ -509,7 +509,7 @@ function createPrefixedLineWriter(
 
     // Handle overlong unterminated lines: emit in redaction-safe chunks
     while (pending.length > MAX_BUFFERED_LINE_LENGTH) {
-      let chunkSize = MAX_SAFE_EMIT_LENGTH;
+      const chunkSize = MAX_SAFE_EMIT_LENGTH;
       let toEmit: string;
       
       if (lookback.length > 0) {
