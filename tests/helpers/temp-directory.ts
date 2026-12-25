@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { GENERATED_WASM_ARTIFACT_PATH } from '../../src/deployment/project.js';
@@ -22,6 +22,9 @@ export function writeGeneratedWasmArtifact(
         ? createValidSorobanWasmBytes(contents)
         : contents;
   writeFileSync(artifactPath, bytes);
+  // Keep synthetic build output newer than Cargo inputs even on coarse-timestamp filesystems.
+  const artifactTime = new Date(Date.now() + 2_000);
+  utimesSync(artifactPath, artifactTime, artifactTime);
 }
 
 export function createTempDirectoryFixture(
