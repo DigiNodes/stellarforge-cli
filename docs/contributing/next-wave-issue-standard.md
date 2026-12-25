@@ -94,7 +94,7 @@ The v1 stabilization contract remains authoritative:
 - do not create CLI issues for the planned SDK, workflows, indexer, security, or examples repositories; the governance repository currently marks those repositories as Planned, not Active;
 - preserve the documented v1 command surface and template boundaries;
 - treat changes to protected/core paths in `wave-architecture.md` as maintainer-review work, not ordinary contributor tasks;
-- note that `stellarforge validate` is registered and README-listed but is absent from the architecture freeze's v1 command surface and the v1 readiness gate; do not create contributor issues changing its public contract until maintainers reconcile that scope;
+- include the implemented `stellarforge validate` command in the v1 stabilization surface; preserve its documented local-project checks, stable finding contract, and exit behavior, and require maintainer review for any public-contract change;
 - ADR-0004, ADR-0006, and ADR-0018 remain Proposed; proposed decisions are not implementation authorization;
 - prioritize correctness, security, compatibility, documentation, measured performance, and release readiness;
 - do not introduce Mainnet deployment, hosted services, remote registries, plugin systems, AI scaffolding, migration engines, or other post-v1 implementation without an approved ADR;
