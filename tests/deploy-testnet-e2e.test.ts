@@ -66,7 +66,8 @@ class MockDeployProcess implements ManagedChildProcess {
     // End both stdio streams so the supervisor observes the full lifecycle.
     this.stdout.end();
     this.stderr.end();
-    for (const listener of this.#exitListeners.splice(0)) listener(code, signal);
+    for (const listener of this.#exitListeners.splice(0))
+      listener(code, signal);
   }
 
   fail(error: Error): void {
