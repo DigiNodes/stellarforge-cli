@@ -51,16 +51,12 @@ function isAbsent(error: unknown): boolean {
 }
 
 function sameFile(left: Stats, right: Stats): boolean {
-  // Some Windows Node versions report zero for one stat identity, so rely on
-  // the post-open lstat check when either side lacks a stable device/inode pair.
-  if (
-    process.platform === 'win32' &&
-    (left.dev === 0 || left.ino === 0 || right.dev === 0 || right.ino === 0)
-  ) {
-    return true;
-  }
+  const sameDevice =
+    left.dev === 0 || right.dev === 0 || left.dev === right.dev;
+  const sameInode =
+    left.ino === 0 || right.ino === 0 || left.ino === right.ino;
 
-  return left.dev === right.dev && left.ino === right.ino;
+  return sameDevice && sameInode;
 }
 
 function sameSnapshot(left: Stats, right: Stats): boolean {
