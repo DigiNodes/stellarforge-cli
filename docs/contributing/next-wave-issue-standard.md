@@ -1,6 +1,6 @@
 # Next-Wave Issue Standard
 
-**Applies to:** the current 125-issue StellarForge CLI contributor Wave. Assign SW identifiers only after the complete GitHub issue inventory audit; do not assume a starting identifier or recycle a historical ID.
+**Applies to:** the current 125-issue StellarForge CLI contributor Wave. The 2026-12-25 inventory audit established the next planned issue range as **SW-423–SW-547**. Recheck the live issue inventory immediately before creation; do not recycle a historical ID or backfill SW-277.
 
 ## 1. Counting and point-allocation rule
 
@@ -8,10 +8,10 @@ The current Wave target is **exactly 125 distinct, contributor-ready GitHub issu
 
 Count only issue records that pass the evidence, scope, duplicate, independence, ownership, dependency, and acceptance-criteria review and are explicitly selected for this Wave. The batch is not ready until all 125 pass. If a candidate fails review, replace it with a genuinely new, independently scoped issue before activation.
 
-The SW-221–SW-322 candidate set was prepared under an earlier 100-issue plan. Treat it as candidate inventory only: do not count it automatically. Re-audit each record against current `main`, the complete open/closed issue history, and active pull requests. Select only records that remain unique and fit the current 125-issue scope. Assign any additional SW identifiers only after the audit establishes the next unused sequence.
+The 2026-12-25 audit found 421 existing regular SW issue records, SW-001–SW-422 with SW-277 intentionally unassigned; all 421 are closed. The earlier SW-221–SW-322 (101 issues) and SW-323–SW-422 (100 issues) batches are fully closed and must not be counted or reopened for this Wave. The 12 MAINT-SW records are maintainer-only; eight are open and none count toward the contributor target. The current batch therefore uses 125 new identifiers, SW-423–SW-547, subject to a final duplicate check immediately before creation.
 
 Exclude:
-- every previous-wave issue SW-001–SW-220, whether open, closed, reopened, completed, or not planned;
+- every existing regular SW issue SW-001–SW-422, whether open, closed, reopened, completed, or not planned (SW-277 remains intentionally unassigned);
 - all issues that existed before the new-wave batch and do not carry a new SW identifier;
 - maintainer-only repository administration, release administration, incident response, and private security work;
 - pull requests, discussions, comments, and duplicate/split issues that do not represent independent work.
@@ -90,10 +90,16 @@ A title change, different point value, or different wording does not make duplic
 
 The v1 stabilization contract remains authoritative:
 
+- keep every issue within the active CLI repository's responsibility: command parsing, scaffolding, controlled templates, diagnostics, local dev/test orchestration, Testnet deployment, CLI configuration/output, tests, docs, and CLI release engineering;
+- do not create CLI issues for the planned SDK, workflows, indexer, security, or examples repositories; the governance repository currently marks those repositories as Planned, not Active;
 - preserve the documented v1 command surface and template boundaries;
+- treat changes to protected/core paths in `wave-architecture.md` as maintainer-review work, not ordinary contributor tasks;
+- note that `stellarforge validate` is registered and README-listed but is absent from the architecture freeze's v1 command surface and the v1 readiness gate; do not create contributor issues changing its public contract until maintainers reconcile that scope;
+- ADR-0004, ADR-0006, and ADR-0018 remain Proposed; proposed decisions are not implementation authorization;
 - prioritize correctness, security, compatibility, documentation, measured performance, and release readiness;
 - do not introduce Mainnet deployment, hosted services, remote registries, plugin systems, AI scaffolding, migration engines, or other post-v1 implementation without an approved ADR;
 - research issues may evaluate post-v1 candidates but must define alternatives, constraints, security implications, maintenance costs, and a decision-ready deliverable;
+- the issue-template label mismatch tracked by maintainer issue #528 must be resolved before relying on issue-template labels for intake or activation;
 - do not modify repository settings, branch protection, release credentials, or publication gates from a contributor issue.
 
 ## 7. Batch acceptance gate
