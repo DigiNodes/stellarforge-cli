@@ -360,40 +360,43 @@ describe('local project validation contract (SW-201)', () => {
       expect(first).toEqual(second);
     }));
 
-  it('derives all findings from one package snapshot if the path is replaced afterward', () =>
-    withTempDirectory((root) => {
-      const packagePath = join(root, 'package.json');
-      const cargoPath = join(root, 'Cargo.toml');
-      writeFileSync(
-        packagePath,
-        JSON.stringify({ scripts: { test: 'vitest run' } }),
-      );
-      writeCargoManifest(root);
-      let replaced = false;
-      const fixture = createManifestSnapshotFileSystem((path) => {
-        if (path === cargoPath && !replaced) {
-          replaced = true;
-          const replacement = join(root, 'replacement-package.json');
-          writeFileSync(replacement, JSON.stringify({ scripts: { test: '' } }));
-          renameSync(replacement, packagePath);
-        }
-      });
+  it(
+    'derives all findings from one package snapshot if the path is replaced afterward',
+    () =>
+      withTempDirectory((root) => {
+        const packagePath = join(root, 'package.json');
+        const cargoPath = join(root, 'Cargo.toml');
+        writeFileSync(
+          packagePath,
+          JSON.stringify({ scripts: { test: 'vitest run' } }),
+        );
+        writeCargoManifest(root);
+        let replaced = false;
+        const fixture = createManifestSnapshotFileSystem((path) => {
+          if (path === cargoPath && !replaced) {
+            replaced = true;
+            const replacement = join(root, 'replacement-package.json');
+            writeFileSync(replacement, JSON.stringify({ scripts: { test: '' } }));
+            renameSync(replacement, packagePath);
+          }
+        });
 
-      const report = runProjectValidationChecks(root, fixture.fileSystem);
+        const report = runProjectValidationChecks(root, fixture.fileSystem);
 
-      expect(fixture.openedPaths).toEqual([packagePath, cargoPath]);
-      expect([...new Set(fixture.readPaths)]).toEqual([packagePath, cargoPath]);
-      expect(
-        report.results.find(
-          (entry) => entry.id === 'project.package-json.parseable',
-        )?.status,
-      ).toBe('pass');
-      expect(
-        report.results.find(
-          (entry) => entry.id === 'project.package-json.scripts-test',
-        )?.status,
-      ).toBe('pass');
-    }));
+        expect(fixture.openedPaths).toEqual([packagePath, cargoPath]);
+        expect([...new Set(fixture.readPaths)]).toEqual([packagePath, cargoPath]);
+        expect(
+          report.results.find(
+            (entry) => entry.id === 'project.package-json.parseable',
+          )?.status,
+        ).toBe('pass');
+        expect(
+          report.results.find(
+            (entry) => entry.id === 'project.package-json.scripts-test',
+          )?.status,
+        ).toBe('pass');
+      }),
+  );
 
   it.skipIf(process.platform === 'win32')(
     'rejects a manifest replaced between inspection and descriptor open',
@@ -464,25 +467,28 @@ describe('local project validation contract (SW-201)', () => {
       expect(report.summary.requiredFailures).toBe(1);
     }));
 
-  it('reports invalid package.json UTF-8 consistently across its findings', () =>
-    withTempDirectory((root) => {
-      writeFileSync(
-        join(root, 'package.json'),
-        Buffer.from([0x7b, 0xff, 0x7d]),
-      );
-      const report = runProjectValidationChecks(root);
+  it(
+    'reports invalid package.json UTF-8 consistently across its findings',
+    () =>
+      withTempDirectory((root) => {
+        writeFileSync(
+          join(root, 'package.json'),
+          Buffer.from([0x7b, 0xff, 0x7d]),
+        );
+        const report = runProjectValidationChecks(root);
 
-      expect(
-        report.results.find(
-          (entry) => entry.id === 'project.package-json.parseable',
-        )?.message,
-      ).toBe('package.json is not valid UTF-8');
-      expect(
-        report.results.find(
-          (entry) => entry.id === 'project.package-json.scripts-test',
-        )?.status,
-      ).toBe('warn');
-    }));
+        expect(
+          report.results.find(
+            (entry) => entry.id === 'project.package-json.parseable',
+          )?.message,
+        ).toBe('package.json is not valid UTF-8');
+        expect(
+          report.results.find(
+            (entry) => entry.id === 'project.package-json.scripts-test',
+          )?.status,
+        ).toBe('warn');
+      }),
+  );
 
   it('fails when package.json has no scripts object', () =>
     withTempDirectory((root) => {
@@ -584,28 +590,31 @@ describe('local project validation contract (SW-201)', () => {
       expect(report.summary.requiredFailures).toBe(1);
     }));
 
-  it('never reflects secret config values in any finding or rendered output', () =>
-    withTempDirectory((root) => {
-      writeNodeManifest(root);
-      writeFileSync(
-        join(root, 'stellarforge.config.json'),
-        JSON.stringify({
-          version: 1,
-          token: 'SENTINEL-SECRET-xyz-123',
-        }),
-      );
-      const report = runProjectValidationChecks(root);
+  it(
+    'never reflects secret config values in any finding or rendered output',
+    () =>
+      withTempDirectory((root) => {
+        writeNodeManifest(root);
+        writeFileSync(
+          join(root, 'stellarforge.config.json'),
+          JSON.stringify({
+            version: 1,
+            token: 'SENTINEL-SECRET-xyz-123',
+          }),
+        );
+        const report = runProjectValidationChecks(root);
 
-      for (const result of report.results) {
-        expect(result.message).not.toContain('SENTINEL-SECRET');
-        expect(result.remediation ?? '').not.toContain('SENTINEL-SECRET');
-      }
+        for (const result of report.results) {
+          expect(result.message).not.toContain('SENTINEL-SECRET');
+          expect(result.remediation ?? '').not.toContain('SENTINEL-SECRET');
+        }
 
-      const captured = createCapturedTerminalOutput();
-      renderProjectValidationReport(report, captured.output);
-      expect(captured.stdoutText()).not.toContain('SENTINEL-SECRET');
-      expect(captured.stdoutText()).not.toContain(root);
-    }));
+        const captured = createCapturedTerminalOutput();
+        renderProjectValidationReport(report, captured.output);
+        expect(captured.stdoutText()).not.toContain('SENTINEL-SECRET');
+        expect(captured.stdoutText()).not.toContain(root);
+      }),
+  );
 
   it.each([
     ['malformed leading byte', [0xff]],
