@@ -13,6 +13,7 @@ The v1 stabilization command surface is:
 - `stellarforge dev`
 - `stellarforge test`
 - `stellarforge deploy` for Stellar Testnet only
+- `stellarforge validate` for local project-requirement checks
 - global help and version behavior
 
 The controlled starter-template set is:
