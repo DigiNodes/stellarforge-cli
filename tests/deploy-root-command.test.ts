@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as spawnModule from '../src/process/spawn.js';
 import { MAX_DEPLOY_OUTPUT_STREAM_BYTES } from '../src/commands/deploy.js';
 import {
   FakeChildProcess,
@@ -12,7 +13,7 @@ import {
 const { spawnMock } = vi.hoisted(() => ({ spawnMock: vi.fn() }));
 
 vi.mock('../src/process/spawn.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/process/spawn.js')>()),
+  ...(await importOriginal<typeof spawnModule>()),
   spawnExternalCommand: spawnMock,
 }));
 
