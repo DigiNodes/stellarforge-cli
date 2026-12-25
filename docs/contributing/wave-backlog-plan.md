@@ -1,16 +1,14 @@
 # StellarForge CLI — Stellar Wave Backlog Plan
 
-**Status: historical inventory.** The SW-001–SW-120 catalogue below records the original contributor backlog and is not the next-wave issue quota.
+**Status: historical inventory and dependency graph.** The SW-001–SW-120 catalogue below records the original contributor backlog; it is not the current 125-issue quota.
 
-The next-wave target is **at least 100 genuinely new issues**, using the new issue contract in [next-wave-issue-standard.md](./next-wave-issue-standard.md). Count only newly created next-wave issues (SW-221 onward) that pass the contributor-ready review. Exclude all previous-wave issues (SW-001–SW-220), regardless of whether they are open or closed; exclude all pre-existing non-wave/maintainer issues and pull requests. The target is a creation count, not a requirement to maintain exactly 100 open issues. Do not recycle, duplicate, or relabel previous-wave issues to inflate the count.
+The current Wave planning target is **exactly 125 contributor-ready issues × 200 points each = 25,000 planned points**. The target is governed by [next-wave-issue-standard.md](./next-wave-issue-standard.md) and [drips-wave-operations.md](./drips-wave-operations.md). The earlier SW-221–SW-322 candidate batch was prepared under a 100-issue plan and is not automatically counted toward the current target. Reconcile every existing issue and PR before selecting candidates; assign additional SW IDs only after establishing the next unused sequence. Do not recycle historical IDs.
 
-The current candidate set contains 101 newly created issues: SW-221–SW-276 and SW-278–SW-322 (SW-277 is intentionally unassigned). They count toward the 100-issue target only after each issue passes the evidence, scope, duplicate, independence, and acceptance-criteria review under the new standard. If fewer than 100 pass that review, failed candidates must be replaced by genuinely new, independently scoped issues before activation. Stellar Wave activation and Drips point allocation remain suspended until explicitly authorized.
+The SW-001–SW-120 dependency graph, point tiers, first-batch candidates, and taxonomy below are retained as a historical record. They are not the current Wave issue inventory or point schedule. Current issues must be designed from current `main` after the architecture and backlog audit. Stellar Wave activation and Drips point allocation remain suspended until explicitly authorized.
 
-This plan defines the dependency graph and contributor taxonomy before GitHub issue creation. It is designed to maximize parallel contribution while preserving the frozen architecture in `docs/contributing/wave-architecture.md`.
+## Historical taxonomy (SW-001–SW-120)
 
-## Taxonomy
-
-### Points / difficulty
+### Historical points / difficulty tiers
 
 - **100 points — Low:** tightly scoped docs/tests/UX/template-local work; usually one surface and no architecture change.
 - **150 points — Medium:** multi-file implementation or non-trivial tests inside an established boundary.
@@ -40,7 +38,7 @@ This plan defines the dependency graph and contributor taxonomy before GitHub is
 - `WS-DOCS` — public/contributor documentation
 - `WS-PERF` — measured performance/reliability
 
-### Required GitHub issue labels
+### Historical GitHub issue-label schema
 
 Every Wave issue body ends with a `# 🏷 Labels` section using list items. The issue itself should receive the equivalent repository labels where they exist.
 
