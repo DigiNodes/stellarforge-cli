@@ -63,7 +63,9 @@ describe('Rust diagnostic', () => {
     expect(JSON.stringify(diagnostic)).not.toContain('SECRET_TOKEN');
   });
 
-  it('fails malformed rustc output without leaking stderr or process details', () => {
+  it(
+    'fails malformed rustc output without leaking stderr or process details',
+    () => {
     const execute: RunCommand = () =>
       result(0, 'rustc unknown\n', 'SECRET_TOKEN=do-not-render');
 
@@ -75,7 +77,8 @@ describe('Rust diagnostic', () => {
       'Verify `rustc --version` works and reinstall Rust if necessary.',
     );
     expect(JSON.stringify(diagnostic)).not.toContain('SECRET_TOKEN');
-  });
+    },
+  );
 
   it.each([
     ['empty output', result(0, '')],
@@ -144,7 +147,9 @@ describe('Cargo diagnostic', () => {
     expect(JSON.stringify(diagnostic)).not.toContain('SECRET_TOKEN');
   });
 
-  it('fails malformed Cargo output without leaking stderr or process details', () => {
+  it(
+    'fails malformed Cargo output without leaking stderr or process details',
+    () => {
     const execute: RunCommand = () =>
       result(0, 'cargo unknown\n', 'SECRET_TOKEN=do-not-render');
 
@@ -156,9 +161,12 @@ describe('Cargo diagnostic', () => {
       'Verify `cargo --version` works and reinstall Cargo if necessary.',
     );
     expect(JSON.stringify(diagnostic)).not.toContain('SECRET_TOKEN');
-  });
+    },
+  );
 
-  it('provides independently actionable guidance when rustc fails and cargo passes', () => {
+  it(
+    'provides independently actionable guidance when rustc fails and cargo passes',
+    () => {
     const rustExecute: RunCommand = () =>
       result(null, '', '', new Error('spawn rustc ENOENT'));
     const cargoExecute: RunCommand = () =>
@@ -172,9 +180,12 @@ describe('Cargo diagnostic', () => {
       'Install Rust >=1.84.0 and ensure `rustc` is available on PATH.',
     );
     expect(cargoDiag.status).toBe('pass');
-  });
+    },
+  );
 
-  it('provides independently actionable guidance when cargo fails and rustc passes', () => {
+  it(
+    'provides independently actionable guidance when cargo fails and rustc passes',
+    () => {
     const rustExecute: RunCommand = () =>
       result(0, 'rustc 1.84.0 (9fc6b4312 2025-01-07)\n');
     const cargoExecute: RunCommand = () =>
@@ -188,7 +199,8 @@ describe('Cargo diagnostic', () => {
     expect(cargoDiag.remediation).toBe(
       'Install Cargo and ensure `cargo` is available on PATH.',
     );
-  });
+    },
+  );
 
   it.each([
     ['empty output', result(0, '')],
