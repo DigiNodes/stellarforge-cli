@@ -18,7 +18,7 @@ function fileStats(dev: number, ino: number): Stats {
 }
 
 describe('manifest snapshot file identity', () => {
-  it('rejects a replacement when device identity is unavailable but inode differs', () => {
+  it('rejects a replacement when only inode identity is available', () => {
     const inspected = fileStats(0, 10);
     const opened = fileStats(0, 11);
     const fileSystem: ManifestSnapshotFileSystem = {
@@ -31,12 +31,14 @@ describe('manifest snapshot file identity', () => {
       close: () => {},
     };
 
-    expect(readManifestSnapshot('/workspace/package.json', fileSystem)).toEqual({
+    expect(
+      readManifestSnapshot('/workspace/package.json', fileSystem),
+    ).toEqual({
       status: 'unreadable',
     });
   });
 
-  it('rejects a replacement when inode identity is unavailable but device differs', () => {
+  it('rejects a replacement when only device identity is available', () => {
     const inspected = fileStats(10, 0);
     const opened = fileStats(11, 0);
     const fileSystem: ManifestSnapshotFileSystem = {
@@ -49,7 +51,9 @@ describe('manifest snapshot file identity', () => {
       close: () => {},
     };
 
-    expect(readManifestSnapshot('/workspace/package.json', fileSystem)).toEqual({
+    expect(
+      readManifestSnapshot('/workspace/package.json', fileSystem),
+    ).toEqual({
       status: 'unreadable',
     });
   });
