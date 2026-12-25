@@ -5,7 +5,5 @@ type SpawnFunction = typeof childProcessSpawn;
 
 const runtimeRequire = createRequire(import.meta.url);
 
-export const spawnExternalCommand = runtimeRequire(
-  'cross-spawn',
-) as SpawnFunction;
+export const spawnExternalCommand = runtimeRequire('cross-spawn') as SpawnFunction;
 export const crossSpawnModulePath = runtimeRequire.resolve('cross-spawn');
