@@ -12,20 +12,20 @@ describe('diagnostic process output bounds', () => {
   it(
     'keeps executable and argv separate for paths and arguments with spaces',
     () => {
-    const script =
-      "process.stdout.write(JSON.stringify(process.argv.slice(1)))";
-    const result = runCommand(process.execPath, [
-      '-e',
-      script,
-      'value with spaces',
-      'left&right',
-    ]);
+      const script =
+        "process.stdout.write(JSON.stringify(process.argv.slice(1)))";
+      const result = runCommand(process.execPath, [
+        '-e',
+        script,
+        'value with spaces',
+        'left&right',
+      ]);
 
-    expect(result.status).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual([
-      'value with spaces',
-      'left&right',
-    ]);
+      expect(result.status).toBe(0);
+      expect(JSON.parse(result.stdout)).toEqual([
+        'value with spaces',
+        'left&right',
+      ]);
     },
   );
 
@@ -72,13 +72,13 @@ describe('diagnostic process output bounds', () => {
   it(
     'uses deterministic locale values in external command environments',
     () => {
-    const result = runCommand(process.execPath, [
-      '-e',
-      "process.stdout.write(JSON.stringify([process.env.LANG, process.env.LC_ALL, process.env.LANGUAGE]))",
-    ]);
+      const result = runCommand(process.execPath, [
+        '-e',
+        "process.stdout.write(JSON.stringify([process.env.LANG, process.env.LC_ALL, process.env.LANGUAGE]))",
+      ]);
 
-    expect(result.status).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual(['C.UTF-8', 'C.UTF-8', 'C']);
+      expect(result.status).toBe(0);
+      expect(JSON.parse(result.stdout)).toEqual(['C.UTF-8', 'C.UTF-8', 'C']);
     },
   );
 
@@ -115,21 +115,21 @@ describe('diagnostic process output bounds', () => {
   it(
     'enforces the runner timeout while the child is still producing output',
     () => {
-    const script = `
-      setInterval(() => {
-        process.stdout.write('x'.repeat(1024));
-        process.stderr.write('y'.repeat(1024));
-      }, 5);
-    `;
-    const result = runCommand(process.execPath, ['-e', script], 150);
+      const script = `
+        setInterval(() => {
+          process.stdout.write('x'.repeat(1024));
+          process.stderr.write('y'.repeat(1024));
+        }, 5);
+      `;
+      const result = runCommand(process.execPath, ['-e', script], 150);
 
-    expect(classifyCommandResult(result)).toBe('timed-out');
-    expect(Buffer.byteLength(result.stdout)).toBeLessThanOrEqual(
-      MAX_DIAGNOSTIC_STREAM_BYTES,
-    );
-    expect(Buffer.byteLength(result.stderr)).toBeLessThanOrEqual(
-      MAX_DIAGNOSTIC_STREAM_BYTES,
-    );
+      expect(classifyCommandResult(result)).toBe('timed-out');
+      expect(Buffer.byteLength(result.stdout)).toBeLessThanOrEqual(
+        MAX_DIAGNOSTIC_STREAM_BYTES,
+      );
+      expect(Buffer.byteLength(result.stderr)).toBeLessThanOrEqual(
+        MAX_DIAGNOSTIC_STREAM_BYTES,
+      );
     },
   );
 });
