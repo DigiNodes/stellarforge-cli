@@ -13,7 +13,7 @@ describe('diagnostic process output bounds', () => {
     'keeps executable and argv separate for paths and arguments with spaces',
     () => {
       const script =
-        "process.stdout.write(JSON.stringify(process.argv.slice(1)))";
+        'process.stdout.write(JSON.stringify(process.argv.slice(1)))';
       const result = runCommand(process.execPath, [
         '-e',
         script,
