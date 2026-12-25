@@ -51,10 +51,8 @@ function isAbsent(error: unknown): boolean {
 }
 
 function sameFile(left: Stats, right: Stats): boolean {
-  const sameDevice =
-    left.dev === 0 || right.dev === 0 || left.dev === right.dev;
-  const sameInode =
-    left.ino === 0 || right.ino === 0 || left.ino === right.ino;
+  const sameDevice = left.dev === 0 || right.dev === 0 || left.dev === right.dev;
+  const sameInode = left.ino === 0 || right.ino === 0 || left.ino === right.ino;
 
   return sameDevice && sameInode;
 }
