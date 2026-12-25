@@ -64,7 +64,9 @@ describe('Drips Wave operations policy', () => {
     expect(readinessWorkflow).not.toContain('enablePullRequestAutoMerge');
   });
 
-  it('documents the approved budget without activating issues', () => {
+  it('documents the current target and preserves the historical inventory without activating issues', () => {
+    expect(runbook).toContain('exactly 125 contributor-ready issues');
+    expect(runbook).toContain('200 Drips points');
     expect(runbook).toContain('25,000 points');
     expect(runbook).toContain('17,350');
     expect(runbook).toContain(
