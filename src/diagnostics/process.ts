@@ -216,12 +216,16 @@ function trimIncompleteUtf8Buffer(buffer: Buffer): Buffer {
   if (index < 0) return buffer;
 
   const lead = buffer[index]!;
-  let expected = 1;
-  if ((lead & 0x80) === 0) expected = 1;
-  else if ((lead & 0xe0) === 0xc0) expected = 2;
-  else if ((lead & 0xf0) === 0xe0) expected = 3;
-  else if ((lead & 0xf8) === 0xf0) expected = 4;
-  else expected = 1;
+  const expected =
+    (lead & 0x80) === 0
+      ? 1
+      : (lead & 0xe0) === 0xc0
+        ? 2
+        : (lead & 0xf0) === 0xe0
+          ? 3
+          : (lead & 0xf8) === 0xf0
+            ? 4
+            : 1;
 
   if (length - index < expected) {
     return buffer.subarray(0, index);
